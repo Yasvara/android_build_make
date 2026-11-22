@@ -501,8 +501,8 @@ endif
 # See envsetup.mk for a description of SCAN_EXCLUDE_DIRS
 FIND_LEAVES_EXCLUDES := $(addprefix --prune=, $(SCAN_EXCLUDE_DIRS) .repo .git)
 
-ifneq ($(LINEAGE_BUILD),)
-include vendor/lineage/config/BoardConfigLineage.mk
+ifneq ($(YASVARA_BUILD)$(LINEAGE_BUILD),)
+include vendor/yasvara/config/BoardConfigYasvara.mk
 endif
 
 # The build system exposes several variables for where to find the kernel
@@ -1367,11 +1367,11 @@ include $(BUILD_SYSTEM)/sysprop_config.mk
 # consistency with those defined in BoardConfig.mk files.
 include $(BUILD_SYSTEM)/android_soong_config_vars.mk
 
-ifneq ($(LINEAGE_BUILD),)
-ifneq ($(wildcard device/lineage/sepolicy/common/sepolicy.mk),)
+ifneq ($(YASVARA_BUILD)$(LINEAGE_BUILD),)
+ifneq ($(wildcard vendor/yasvara/sepolicy/common/sepolicy.mk),)
 ## We need to be sure the global selinux policies are included
 ## last, to avoid accidental resetting by device configs
-$(eval include device/lineage/sepolicy/common/sepolicy.mk)
+$(eval include vendor/yasvara/sepolicy/common/sepolicy.mk)
 endif
 endif
 
@@ -1431,7 +1431,7 @@ ifneq ($(filter user userdebug,$(TARGET_BUILD_VARIANT)),)
 BUILD_KEYS := release-keys
 else ifeq ($(DEFAULT_SYSTEM_DEV_CERTIFICATE),build/make/target/product/security/testkey)
 BUILD_KEYS := test-keys
-else ifneq ($(filter vendor/lineage-priv/%,$(DEFAULT_SYSTEM_DEV_CERTIFICATE)),)
+else ifneq ($(filter vendor/lineage-priv/% vendor/yasvara-priv/%,$(DEFAULT_SYSTEM_DEV_CERTIFICATE)),)
 BUILD_KEYS := release-keys
 else
 BUILD_KEYS := dev-keys
