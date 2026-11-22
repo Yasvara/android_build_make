@@ -282,7 +282,14 @@ PRODUCT_USES_DEFAULT_ART_CONFIG := true
 PRODUCT_SYSTEM_PROPERTIES += \
     dalvik.vm.image-dex2oat-Xms=64m \
     dalvik.vm.image-dex2oat-Xmx=512m \
-    dalvik.vm.dex2oat-Xms=64m \
-    dalvik.vm.dex2oat-Xmx=512m \
+    dalvik.vm.dex2oat-Xms=64m
+
+ifneq ($(TARGET_IS_QLMD), true)
+PRODUCT_SYSTEM_PROPERTIES += \
+    dalvik.vm.dex2oat-Xmx=512m
+else
+PRODUCT_SYSTEM_PROPERTIES += \
+    dalvik.vm.dex2oat-Xmx=256m
+endif
 
 PRODUCT_ENABLE_UFFD_GC := true

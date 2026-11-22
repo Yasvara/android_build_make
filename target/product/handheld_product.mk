@@ -22,10 +22,13 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/media_product.mk)
 
 # /product packages
 PRODUCT_PACKAGES += \
-    DeskClock \
     preinstalled-packages-platform-handheld-product.xml \
+    SettingsIntelligence
+
+ifneq ($(TARGET_IS_QLMD), true)
+PRODUCT_PACKAGES += \
+    DeskClock \
     QuickSearchBox \
-    SettingsIntelligence \
     frameworks-base-overlays
 
 ifeq ($(LINEAGE_BUILD),)
@@ -36,6 +39,7 @@ PRODUCT_PACKAGES += \
     Gallery2 \
     LatinIME \
     Music
+endif
 endif
 
 PRODUCT_PACKAGES_DEBUG += \
