@@ -110,7 +110,6 @@ $(call add_json_list, AAPTPrebuiltDPI,                   $(PRODUCT_AAPT_PREBUILT
 $(call add_json_str,  DefaultAppCertificate,             $(PRODUCT_DEFAULT_DEV_CERTIFICATE))
 $(call add_json_str,  DefaultSystemDevCertificate,       $(DEFAULT_SYSTEM_DEV_CERTIFICATE))
 $(call add_json_list, ExtraOtaKeys,                      $(PRODUCT_EXTRA_OTA_KEYS))
-$(call add_json_list, ExtraOtaRecoveryKeys,              $(PRODUCT_EXTRA_RECOVERY_KEYS))
 $(call add_json_str,  MainlineSepolicyDevCertificates,   $(MAINLINE_SEPOLICY_DEV_CERTIFICATES))
 $(call add_json_str,  MainlineBluetoothSepolicyDevCertificates,   $(MAINLINE_BLUETOOTH_SEPOLICY_DEV_CERTIFICATES))
 $(call add_json_str,  MainlineNfcSepolicyDevCertificates,   $(MAINLINE_NFC_SEPOLICY_DEV_CERTIFICATES))
@@ -135,10 +134,6 @@ $(call add_json_list, XOMExcludePaths,                   $(XOM_EXCLUDE_PATHS) $(
 $(call add_json_list, IntegerOverflowExcludePaths,       $(INTEGER_OVERFLOW_EXCLUDE_PATHS) $(PRODUCT_INTEGER_OVERFLOW_EXCLUDE_PATHS))
 $(call add_json_list, HWASanIncludePaths,                $(HWASAN_INCLUDE_PATHS) $(PRODUCT_HWASAN_INCLUDE_PATHS))
 $(call add_json_list, HWASanExcludePaths,                $(HWASAN_EXCLUDE_PATHS) $(PRODUCT_HWASAN_EXCLUDE_PATHS))
-$(call add_json_list, IntegerOverflowIncludePaths,       $(INTEGER_OVERFLOW_INCLUDE_PATHS) $(PRODUCT_INTEGER_OVERFLOW_INCLUDE_PATHS))
-
-$(call add_json_list, BoundSanitizerExcludePaths ,	 	 $(BOUNDS_EXCLUDE_PATHS) $(PRODUCT_BOUNDS_EXCLUDE_PATHS))
-$(call add_json_list, BoundSanitizerIncludePaths ,       $(BOUNDS_INCLUDE_PATHS) $(PRODUCT_BOUNDS_INCLUDE_PATHS))
 
 $(call add_json_list, MemtagHeapExcludePaths,            $(MEMTAG_HEAP_EXCLUDE_PATHS) $(PRODUCT_MEMTAG_HEAP_EXCLUDE_PATHS))
 $(call add_json_list, MemtagHeapAsyncIncludePaths,       $(MEMTAG_HEAP_ASYNC_INCLUDE_PATHS) $(PRODUCT_MEMTAG_HEAP_ASYNC_INCLUDE_PATHS) $(if $(filter true,$(PRODUCT_MEMTAG_HEAP_SKIP_DEFAULT_PATHS)),,$(PRODUCT_MEMTAG_HEAP_ASYNC_DEFAULT_INCLUDE_PATHS)))
@@ -160,14 +155,11 @@ $(call add_json_list, NativeCoverageExcludePaths,        $(NATIVE_COVERAGE_EXCLU
 
 $(call add_json_bool, ArtUseReadBarrier,                 $(call invert_bool,$(filter false,$(PRODUCT_ART_USE_READ_BARRIER))))
 $(call add_json_str,  BtConfigIncludeDir,                $(BOARD_BLUETOOTH_BDROID_BUILDCFG_INCLUDE_DIR))
-$(call add_json_bool, Device_support_hwfde,              $(filter true,$(TARGET_HW_DISK_ENCRYPTION)))
-$(call add_json_bool, Device_support_hwfde_perf,         $(filter true,$(TARGET_HW_DISK_ENCRYPTION_PERF)))
 $(call add_json_list, DeviceKernelHeaders,               $(TARGET_DEVICE_KERNEL_HEADERS) $(TARGET_BOARD_KERNEL_HEADERS) $(TARGET_PRODUCT_KERNEL_HEADERS))
 $(call add_json_str,  VendorApiLevel,                    $(BOARD_API_LEVEL))
 $(call add_json_str,  VendorApiLevelPropOverride,        $(BOARD_API_LEVEL_PROP_OVERRIDE))
 $(call add_json_list, ExtraVndkVersions,                 $(PRODUCT_EXTRA_VNDK_VERSIONS))
 $(call add_json_list, DeviceSystemSdkVersions,           $(BOARD_SYSTEMSDK_VERSIONS))
-$(call add_json_str,  RamdiskSnapshotVersion,            $(RAMDISK_SNAPSHOT_VERSION))
 $(call add_json_list, Platform_systemsdk_versions,       $(PLATFORM_SYSTEMSDK_VERSIONS))
 $(call add_json_bool, Malloc_low_memory,                 $(findstring true,$(MALLOC_SVELTE) $(MALLOC_LOW_MEMORY)))
 $(call add_json_bool, Malloc_scudo_tsds_max,             $(MALLOC_SCUDO_TSDS_MAX))
@@ -193,16 +185,6 @@ $(foreach flag,$(_ALL_RELEASE_FLAGS),\
   $(call add_json_str,$(flag),$(_ALL_RELEASE_FLAGS.$(flag).TYPE)))
 $(call end_json_map)
 
-$(call add_json_bool, DirectedRamdiskSnapshot,          $(DIRECTED_RAMDISK_SNAPSHOT))
-$(call add_json_map,  RamdiskSnapshotModules)
-$(foreach module,$(RAMDISK_SNAPSHOT_MODULES),\
-  $(call add_json_bool,$(module),true))
-$(call end_json_map)
-
-
-$(call add_json_list, RamdiskSnapshotDirsIncluded,       $(RAMDISK_SNAPSHOT_DIRS_INCLUDED))
-$(call add_json_list, RamdiskSnapshotDirsExcluded,       $(RAMDISK_SNAPSHOT_DIRS_EXCLUDED))
-
 $(call add_json_bool, Uml,                               $(filter true,$(TARGET_USER_MODE_LINUX)))
 $(call add_json_str,  VendorPath,                        $(TARGET_COPY_OUT_VENDOR))
 $(call add_json_str,  VendorDlkmPath,                    $(TARGET_COPY_OUT_VENDOR_DLKM))
@@ -218,14 +200,19 @@ $(call add_json_str,  OemPath,                           $(TARGET_COPY_OUT_OEM))
 $(call add_json_bool, MinimizeJavaDebugInfo,             $(filter true,$(PRODUCT_MINIMIZE_JAVA_DEBUG_INFO)))
 $(call add_json_str,  RecoveryPath,                      $(TARGET_COPY_OUT_RECOVERY))
 $(call add_json_bool, BuildingRecoveryImage,             $(BUILDING_RECOVERY_IMAGE))
+$(call add_json_bool, BuildingOtaRecoveryImage,          $(filter true,$(BOARD_OTA_RECOVERY_ENABLED)))
+$(call add_json_list, BoardOtaRecoveryKernelCmdline,       $(BOARD_OTA_RECOVERY_KERNEL_CMDLINE))
+$(call add_json_list, BoardOtaRecoveryRamdiskKernelLoadModules, $(BOARD_OTA_RECOVERY_RAMDISK_KERNEL_MODULES_LOAD))
+
+$(call add_json_list, BoardOtaRecoveryFirmwareList,        $(BOARD_OTA_RECOVERY_FIRMWARE_LIST))
+$(call add_json_list, BoardOtaRecoveryExtraFirmware,       $(BOARD_OTA_RECOVERY_EXTRA_FIRMWARE))
+$(call add_json_list, ExtraOtaRecoveryKeys,                $(PRODUCT_EXTRA_RECOVERY_KEYS))
 $(call add_json_str,  UserdataPath,                      $(TARGET_COPY_OUT_DATA))
 $(call add_json_bool, BuildingUserdataImage,             $(BUILDING_USERDATA_IMAGE))
 
 $(call add_json_bool, UseRBE,                            $(filter-out false,$(USE_RBE)))
 $(call add_json_bool, UseREWrapper,                      $(filter-out false,$(USE_REWRAPPER)))
 $(call add_json_bool, Arc,                               $(filter true,$(TARGET_ARC)))
-$(call add_json_bool, Qmaa_hal,                          $(filter true,$(TARGET_USES_QMAA_HAL)))
-$(call add_json_bool, Real_hal,                          $(filter true,$(TARGET_USES_REAL_HAL)))
 
 $(call add_json_list, NamespacesToExport,                $(PRODUCT_SOONG_NAMESPACES))
 
@@ -237,6 +224,7 @@ $(call add_json_list, SystemExtPublicSepolicyDirs,       $(SYSTEM_EXT_PUBLIC_SEP
 $(call add_json_list, SystemExtPrivateSepolicyDirs,      $(SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS))
 $(call add_json_list, BoardSepolicyM4Defs,               $(BOARD_SEPOLICY_M4DEFS))
 $(call add_json_str,  BoardSepolicyVers,                 $(BOARD_SEPOLICY_VERS))
+$(call add_json_bool, BoardPrebuiltVendorImage,          $(BOARD_PREBUILT_VENDORIMAGE))
 $(call add_json_list, SystemExtSepolicyPrebuiltApiDirs,  $(BOARD_SYSTEM_EXT_SEPOLICY_PREBUILT_DIRS))
 $(call add_json_list, ProductSepolicyPrebuiltApiDirs,    $(BOARD_PRODUCT_SEPOLICY_PREBUILT_DIRS))
 $(call add_json_str,  BoardPlatform,                     $(TARGET_BOARD_PLATFORM))
@@ -275,6 +263,11 @@ $(call add_json_list, TargetFSConfigGen,                 $(TARGET_FS_CONFIG_GEN)
 $(call add_json_bool, UseSoongSystemImage,               $(filter true,$(USE_SOONG_DEFINED_SYSTEM_IMAGE)))
 $(call add_json_str,  ProductSoongDefinedSystemImage,    $(PRODUCT_SOONG_DEFINED_SYSTEM_IMAGE))
 
+$(call add_json_bool, UseBuildTimeDexopt,                $(filter true,$(USE_BUILD_TIME_DEXOPT)))
+$(call add_json_str,  ProductSystemPrebuiltModule,       $(PRODUCT_SYSTEM_PREBUILT_MODULE))
+$(call add_json_str,  ProductSystemExtPrebuiltModule,    $(PRODUCT_SYSTEM_EXT_PREBUILT_MODULE))
+$(call add_json_str,  ProductDex2oatPrebuiltModule,      $(PRODUCT_DEX2OAT_PREBUILT_MODULE))
+
 $(call add_json_map, VendorVars)
 $(foreach namespace,$(sort $(SOONG_CONFIG_NAMESPACES)),\
   $(call add_json_map, $(namespace))\
@@ -300,6 +293,8 @@ $(call add_json_str,  DeviceCurrentApiLevelForVendorModules,  $(BOARD_CURRENT_AP
 
 $(call add_json_bool, CompressedApex, $(filter true,$(PRODUCT_COMPRESSED_APEX)))
 $(call add_json_str, DefaultApexPayloadType, $(PRODUCT_DEFAULT_APEX_PAYLOAD_TYPE))
+$(call add_json_str, ForceApexPayloadType, $(PRODUCT_FORCE_APEX_PAYLOAD_TYPE))
+
 $(call add_json_str, DefaultApexPayloadErofsCompressor, $(PRODUCT_DEFAULT_APEX_PAYLOAD_EROFS_COMPRESSOR))
 $(call add_json_str, DefaultApexPayloadErofsCompressHints, $(PRODUCT_DEFAULT_APEX_PAYLOAD_EROFS_COMPRESS_HINTS))
 ifdef PRODUCT_DEFAULT_APEX_PAYLOAD_EROFS_PCLUSTER_SIZE
@@ -307,13 +302,12 @@ ifdef PRODUCT_DEFAULT_APEX_PAYLOAD_EROFS_PCLUSTER_SIZE
 endif
 
 $(call add_json_bool, BoardUsesRecoveryAsBoot, $(filter true,$(BOARD_USES_RECOVERY_AS_BOOT)))
-$(call add_json_bool, BoardUsesRamdiskAsBoot, $(filter true,$(BOARD_USES_RAMDISK_AS_BOOT)))
 
 $(call add_json_list, BoardKernelBinaries, $(BOARD_KERNEL_BINARIES))
 $(call add_json_list, BoardKernelModuleInterfaceVersions, $(BOARD_KERNEL_MODULE_INTERFACE_VERSIONS))
 
 $(call add_json_bool, BoardMoveRecoveryResourcesToVendorBoot, $(filter true,$(BOARD_MOVE_RECOVERY_RESOURCES_TO_VENDOR_BOOT)))
-$(call add_json_bool, BoardMoveRamdiskResourcesToVendorBoot, $(filter true,$(BOARD_MOVE_RAMDISK_RESOURCES_TO_VENDOR_BOOT)))
+$(call add_json_bool, BoardIncludeRecoveryRamdiskInVendorBoot, $(filter true,$(BOARD_INCLUDE_RECOVERY_RAMDISK_IN_VENDOR_BOOT)))
 $(call add_json_str,  PrebuiltHiddenApiDir, $(BOARD_PREBUILT_HIDDENAPI_DIR))
 
 $(call add_json_str,  Shipping_api_level, $(PRODUCT_SHIPPING_API_LEVEL))
@@ -324,7 +318,6 @@ $(call add_json_bool, BuildBrokenClangAsFlags,             $(filter true,$(BUILD
 $(call add_json_bool, BuildBrokenClangCFlags,              $(filter true,$(BUILD_BROKEN_CLANG_CFLAGS)))
 $(call add_json_bool, BuildBrokenEnforceSyspropOwner,      $(filter true,$(BUILD_BROKEN_ENFORCE_SYSPROP_OWNER)))
 $(call add_json_bool, BuildBrokenTrebleSyspropNeverallow,  $(filter true,$(BUILD_BROKEN_TREBLE_SYSPROP_NEVERALLOW)))
-
 $(call add_json_bool, BuildBrokenVendorPropertyNamespace,  $(filter true,$(BUILD_BROKEN_VENDOR_PROPERTY_NAMESPACE)))
 $(call add_json_bool, BuildBrokenIncorrectPartitionImages, $(filter true,$(BUILD_BROKEN_INCORRECT_PARTITION_IMAGES)))
 $(call add_json_list, BuildBrokenInputDirModules,          $(BUILD_BROKEN_INPUT_DIR_MODULES))
@@ -367,6 +360,7 @@ $(call add_json_bool, CheckVendorSeappViolations, $(filter true,$(CHECK_VENDOR_S
 $(call add_json_bool, BuildIgnoreApexContributionContents, $(PRODUCT_BUILD_IGNORE_APEX_CONTRIBUTION_CONTENTS))
 
 $(call add_json_bool, BuildFromSourceStub, $(findstring true,$(PRODUCT_BUILD_FROM_SOURCE_STUB) $(BUILD_FROM_SOURCE_STUB)))
+$(call add_json_bool, DroidstubsFromSourceStub, $(if $(filter false,$(DROIDSTUBS_FROM_SOURCE_STUB)),,$(findstring true,$(PRODUCT_DROIDSTUBS_FROM_SOURCE_STUB) $(DROIDSTUBS_FROM_SOURCE_STUB))))
 
 $(call add_json_bool, HiddenapiExportableStubs, $(filter true,$(PRODUCT_HIDDEN_API_EXPORTABLE_STUBS)))
 
@@ -386,8 +380,6 @@ $(call add_json_list, ProductPropFiles, $(TARGET_PRODUCT_PROP))
 $(call add_json_list, OdmPropFiles, $(TARGET_ODM_PROP))
 $(call add_json_list, VendorPropFiles, $(TARGET_VENDOR_PROP))
 
-$(call add_json_bool, DisableSoongConfigTrace, $(filter true,$(DISABLE_SOONG_CONFIG_TRACE)))
-
 # Do not set ArtTargetIncludeDebugBuild into any value if PRODUCT_ART_TARGET_INCLUDE_DEBUG_BUILD is not set,
 # to have the same behavior from runtime_libart.mk.
 ifneq ($(PRODUCT_ART_TARGET_INCLUDE_DEBUG_BUILD),)
@@ -406,6 +398,7 @@ $(call add_json_list, BoardAvbSystemAddHashtreeFooterArgs, $(BOARD_AVB_SYSTEM_AD
 $(call add_json_bool, BoardAvbEnable, $(filter true,$(BOARD_AVB_ENABLE)))
 
 $(call add_json_str, AdbKeys, $(PRODUCT_ADB_KEYS))
+$(call add_json_str, MicrodroidVendorImageModule, $(MICRODROID_VENDOR_IMAGE_MODULE))
 
 $(call add_json_map, PartitionVarsForSoongMigrationOnlyDoNotUse)
   $(call add_json_str,  ProductDirectory,    $(dir $(INTERNAL_PRODUCT)))
@@ -414,11 +407,12 @@ $(call add_json_map, PartitionVarsForSoongMigrationOnlyDoNotUse)
   $(foreach image_type,INIT_BOOT BOOT VENDOR_BOOT VENDOR_KERNEL_BOOT SYSTEM VENDOR CACHE USERDATA PRODUCT SYSTEM_EXT OEM ODM VENDOR_DLKM ODM_DLKM SYSTEM_DLKM VBMETA VBMETA_SYSTEM VBMETA_VENDOR VBMETA_SYSTEM_DLKM VBMETA_VENDOR_DLKM $(BOARD_CUSTOMIMAGES_PARTITION_LIST), \
     $(call add_json_map,$(call to-lower,$(image_type))) \
     $(call add_json_bool, BuildingImage, $(filter true,$(BUILDING_$(image_type)_IMAGE))) \
-    $(call add_json_bool, PrebuiltImage, $(filter true,$(BOARD_PREBUILT_$(image_type)IMAGE))) \
+    $(call add_json_bool, PrebuiltImage, $(if $(BOARD_PREBUILT_$(image_type)IMAGE),true)) \
     $(call add_json_str, BoardErofsCompressor, $(BOARD_$(image_type)IMAGE_EROFS_COMPRESSOR)) \
     $(call add_json_str, BoardErofsCompressHints, $(BOARD_$(image_type)IMAGE_EROFS_COMPRESS_HINTS)) \
     $(call add_json_str, BoardErofsPclusterSize, $(BOARD_$(image_type)IMAGE_EROFS_PCLUSTER_SIZE)) \
     $(call add_json_str, BoardErofsEnableDedupe, $(BOARD_$(image_type)IMAGE_EROFS_ENABLE_DEDUPE)) \
+    $(call add_json_str, BoardErofsEnableFragments, $(BOARD_$(image_type)IMAGE_EROFS_ENABLE_FRAGMENTS)) \
     $(call add_json_str, BoardErofsBlockSize, $(BOARD_$(image_type)IMAGE_EROFS_BLOCKSIZE)) \
     $(call add_json_str, BoardExtfsInodeCount, $(BOARD_$(image_type)IMAGE_EXTFS_INODE_COUNT)) \
     $(call add_json_str, BoardExtfsRsvPct, $(BOARD_$(image_type)IMAGE_EXTFS_RSV_PCT)) \
@@ -441,6 +435,7 @@ $(call add_json_map, PartitionVarsForSoongMigrationOnlyDoNotUse)
   $(call end_json_map)
 
   $(call add_json_bool, TargetUserimagesUseExt2, $(filter true,$(TARGET_USERIMAGES_USE_EXT2)))
+  $(call add_json_list, ProductStageDeviceFiles, $(PRODUCT_STAGE_DEVICE_FILES))
   $(call add_json_bool, TargetUserimagesUseExt3, $(filter true,$(TARGET_USERIMAGES_USE_EXT3)))
   $(call add_json_bool, TargetUserimagesUseExt4, $(filter true,$(TARGET_USERIMAGES_USE_EXT4)))
 
@@ -455,6 +450,7 @@ $(call add_json_map, PartitionVarsForSoongMigrationOnlyDoNotUse)
   $(call add_json_str, BoardErofsShareDupBlocks, $(BOARD_EROFS_SHARE_DUP_BLOCKS))
   $(call add_json_str, BoardErofsUseLegacyCompression, $(BOARD_EROFS_USE_LEGACY_COMPRESSION))
   $(call add_json_str, BoardErofsEnableDedupe, $(BOARD_EROFS_ENABLE_DEDUPE))
+  $(call add_json_str, BoardErofsEnableFragments, $(BOARD_EROFS_ENABLE_FRAGMENTS))
   $(call add_json_str, BoardExt4ShareDupBlocks, $(BOARD_EXT4_SHARE_DUP_BLOCKS))
   $(call add_json_str, BoardFlashLogicalBlockSize, $(BOARD_FLASH_LOGICAL_BLOCK_SIZE))
   $(call add_json_str, BoardFlashEraseBlockSize, $(BOARD_FLASH_ERASE_BLOCK_SIZE))
@@ -482,8 +478,6 @@ $(call add_json_map, PartitionVarsForSoongMigrationOnlyDoNotUse)
   $(call add_json_str, OdmDlkmSecurityPatch, $(ODM_DLKM_SECURITY_PATCH))
   $(call add_json_bool, BoardIncludeDtbInBootimg, $(BOARD_INCLUDE_DTB_IN_BOOTIMG))
   $(call add_json_list, InternalKernelCmdline, $(INTERNAL_KERNEL_CMDLINE))
-  $(call add_json_list, InternalBootconfig, $(INTERNAL_BOOTCONFIG))
-  $(call add_json_str, InternalBootconfigFile, $(INTERNAL_BOOTCONFIG_FILE))
   $(call add_json_str, BoardPrebuiltBootImage, $(BOARD_PREBUILT_BOOTIMAGE))
   $(call add_json_str, BoardKernelPath16k, $(BOARD_KERNEL_PATH_16K))
   $(call add_json_str, BoardPrebuiltDtboImage, $(BOARD_PREBUILT_DTBOIMAGE))
@@ -492,6 +486,7 @@ $(call add_json_map, PartitionVarsForSoongMigrationOnlyDoNotUse)
   $(call add_json_bool, Board16kOtaUseIncremental, $(BOARD_16K_OTA_USE_INCREMENTAL))
   $(call add_json_bool, Board16kOtaMoveVendor, $(BOARD_16K_OTA_MOVE_VENDOR))
   $(call add_json_str, BoardPrebuiltDtbDir, $(BOARD_PREBUILT_DTBIMAGE_DIR))
+  $(call add_json_str, BoardPrebuiltDtbZip, $(BOARD_PREBUILT_DTBIMAGE_ZIP))
   $(call add_json_list, BoardKernelModules16K, $(BOARD_KERNEL_MODULES_16K))
   $(call add_json_list, BoardKernelModulesLoad16K, $(BOARD_KERNEL_MODULES_LOAD_16K))
   $(call add_json_bool, BuildingDebugBootImage, $(filter true,$(BUILDING_DEBUG_BOOT_IMAGE)))
@@ -524,6 +519,7 @@ $(call add_json_map, PartitionVarsForSoongMigrationOnlyDoNotUse)
   $(call add_json_str, BoardSuperPartitionErrorLimit, $(BOARD_SUPER_PARTITION_ERROR_LIMIT))
   $(call add_json_str, BoardSuperPartitionMetadataDevice, $(BOARD_SUPER_PARTITION_METADATA_DEVICE))
   $(call add_json_list, BoardSuperPartitionBlockDevices, $(BOARD_SUPER_PARTITION_BLOCK_DEVICES))
+  $(call add_json_list, BoardSuperPartitionBlockDeviceSizes, $(foreach dev,$(BOARD_SUPER_PARTITION_BLOCK_DEVICES),$(dev):$(BOARD_SUPER_PARTITION_$(call to-upper,$(dev))_DEVICE_SIZE)))
   $(call add_json_map, BoardSuperPartitionGroups)
     $(foreach group, $(BOARD_SUPER_PARTITION_GROUPS), \
       $(call add_json_map, $(group)) \
@@ -545,9 +541,11 @@ $(call add_json_map, PartitionVarsForSoongMigrationOnlyDoNotUse)
   $(call add_json_bool, BoardSuperImageInUpdatePackage, $(filter true,$(BOARD_SUPER_IMAGE_IN_UPDATE_PACKAGE)))
 
   # Avb (android verified boot) stuff
+  BOARD_AVB_OTA_RECOVERY_KEY_PATH ?= $(BOARD_AVB_RECOVERY_MEDIA_KEY_PATH)
   $(call add_json_bool, BoardAvbEnable, $(filter true,$(BOARD_AVB_ENABLE)))
   $(call add_json_str, BoardAvbAlgorithm, $(BOARD_AVB_ALGORITHM))
   $(call add_json_str, BoardAvbKeyPath, $(BOARD_AVB_KEY_PATH))
+  $(call add_json_str, BoardAvbOtaRecoveryKeyPath, $(BOARD_AVB_OTA_RECOVERY_KEY_PATH))
   $(call add_json_str, BoardAvbRollbackIndex, $(BOARD_AVB_ROLLBACK_INDEX))
   $(call add_json_map, ChainedVbmetaPartitions)
   $(foreach partition,system vendor $(BOARD_AVB_VBMETA_CUSTOM_PARTITIONS),\
@@ -603,18 +601,18 @@ $(call add_json_map, PartitionVarsForSoongMigrationOnlyDoNotUse)
   $(call add_json_list, SystemKernelModules, $(BOARD_SYSTEM_KERNEL_MODULES))
   $(call add_json_str, SystemKernelBlocklistFile, $(BOARD_SYSTEM_KERNEL_MODULES_BLOCKLIST_FILE))
   $(call add_json_list, SystemKernelLoadModules, $(BOARD_SYSTEM_KERNEL_MODULES_LOAD))
-  $(call add_json_list, SystemKernelModules2ndStage16kbMode, $(foreach k,$(BOARD_SYSTEM_KERNEL_MODULES_2ND_STAGE_16KB_MODE),$(SYSTEM_KERNEL_DIR_16K)/$(k)))
   $(call add_json_bool, BuildingVendorDlkmImage,               $(BUILDING_VENDOR_DLKM_IMAGE))
   $(call add_json_list, VendorKernelModules, $(BOARD_VENDOR_KERNEL_MODULES))
   $(call add_json_list, VendorKernelModulesLoad, $(notdir $(BOARD_VENDOR_KERNEL_MODULES_LOAD)))
   $(call add_json_str, VendorKernelBlocklistFile, $(BOARD_VENDOR_KERNEL_MODULES_BLOCKLIST_FILE))
-  $(call add_json_list, VendorKernelModules2ndStage16kbMode, $(BOARD_VENDOR_KERNEL_MODULES_2ND_STAGE_16KB_MODE))
+  $(call add_json_list, VendorKernelModules2ndStage16kbMode, $(foreach k,$(BOARD_VENDOR_KERNEL_MODULES_2ND_STAGE_16KB_MODE),$(TARGET_KERNEL_DIR_16K)/$(k)))
   $(call add_json_bool, BuildingOdmDlkmImage,               $(BUILDING_ODM_DLKM_IMAGE))
   $(call add_json_list, OdmKernelModules, $(BOARD_ODM_KERNEL_MODULES))
   $(call add_json_str, OdmKernelBlocklistFile, $(BOARD_ODM_KERNEL_MODULES_BLOCKLIST_FILE))
   $(call add_json_list, VendorRamdiskKernelModules, $(BOARD_VENDOR_RAMDISK_KERNEL_MODULES))
   $(call add_json_str, VendorRamdiskKernelBlocklistFile, $(BOARD_VENDOR_RAMDISK_KERNEL_MODULES_BLOCKLIST_FILE))
-  $(call add_json_list, VendorRamdiskKernelLoadModules, $(BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD))
+  $(call add_json_list, VendorRamdiskKernelLoadModules, $(notdir $(BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD)))
+  $(call add_json_list, VendorRamdiskRecoveryKernelModulesLoad, $(notdir $(BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD)))
   $(call add_json_str, VendorRamdiskKernelOptionsFile, $(BOARD_VENDOR_RAMDISK_KERNEL_MODULES_OPTIONS_FILE))
   $(call add_json_bool, DoNotStripVendorRamdiskModules, $(BOARD_DO_NOT_STRIP_VENDOR_RAMDISK_MODULES))
   $(call add_json_bool, DoNotStripVendorModules, $(BOARD_DO_NOT_STRIP_VENDOR_MODULES))
@@ -721,9 +719,31 @@ $(call add_json_map, PartitionVarsForSoongMigrationOnlyDoNotUse)
   # Used to create dist rules defined in product config.
   $(call add_json_list, AllDistGoalOutputPairs, $(_all_dist_goal_output_pairs))
   $(call add_json_list, AllDistSrcDstPairs, $(_all_dist_src_dst_pairs))
+  $(call add_json_list, AdditionalUpdatePackageFiles, $(PRODUCT_ADDITIONAL_UPDATE_PACKAGE_FILES))
+
+  $(call add_json_bool, PackDesktopFilesystemImages, $(filter true,$(PACK_DESKTOP_FILESYSTEM_IMAGES)))
+  $(call add_json_bool, ProductBuildDesktopRecoveryImage, $(filter true,$(PRODUCT_BUILD_DESKTOP_RECOVERY_IMAGE)))
+  $(call add_json_bool, ProductBuildRecoveryMedia, $(filter true,$(PRODUCT_BUILD_RECOVERY_MEDIA)))
+  $(call add_json_bool, AndroidDesktopMigrationImage, $(filter true,$(ANDROID_DESKTOP_MIGRATION_IMAGE)))
+  $(call add_json_str,  BoardAvbDebugKeyPath, $(BOARD_AVB_DEBUG_KEY_PATH))
+
+  $(call add_json_str,  DesktopFirmwareModule, $(DESKTOP_FIRMWARE_MODULE))
+  $(call add_json_str,  DesktopFirmwareModuleRecoveryIntercept, $(DESKTOP_FIRMWARE_MODULE_RECOVERY_INTERCEPT))
+
+  $(call add_json_bool, BoardUsesProvisionImage, $(filter true,$(BOARD_USES_PROVISION_IMAGE)))
+  $(call add_json_str,  ProvisionConsolePort, $(if $(PROVISION_CONSOLE_PORT),$(PROVISION_CONSOLE_PORT),$(PRODUCT_PROVISION_CONSOLE_PORT)))
+  $(call add_json_str,  ProvisionConsoleBaud, $(if $(PROVISION_CONSOLE_BAUD),$(PROVISION_CONSOLE_BAUD),$(PRODUCT_PROVISION_CONSOLE_BAUD)))
+  $(call add_json_str,  BoardAvbProvisionKeyPath, $(BOARD_AVB_PROVISION_KEY_PATH))
+  $(call add_json_str,  BoardAvbProvisionAlgorithm, $(BOARD_AVB_PROVISION_ALGORITHM))
+  $(call add_json_list, ProductProvisionProperties, $(PRODUCT_PROVISION_PROPERTIES))
+  $(call add_json_str,  BoardMkbootimgArgs, $(BOARD_MKBOOTIMG_ARGS))
+  $(call add_json_str,  BoardAvbVendorBootAddHashFooterArgs, $(BOARD_AVB_VENDOR_BOOT_ADD_HASH_FOOTER_ARGS))
 
 $(call end_json_map)
 
+ifdef TARGET_RECOVERY_UI_SCREEN_WIDTH
+$(call add_json_val, RecoveryUiScreenWidth, $(TARGET_RECOVERY_UI_SCREEN_WIDTH))
+endif
 # For converting vintf_data
 $(call add_json_list, DeviceMatrixFile, $(DEVICE_MATRIX_FILE))
 $(call add_json_list, ProductManifestFiles, $(PRODUCT_MANIFEST_FILES))
@@ -764,7 +784,8 @@ $(call add_json_str, SELinuxTrebleLabelingTrackingListFile, $(PRODUCT_SELINUX_TR
 
 $(call add_json_bool, BuildOTAPackage, $(call invert_bool,$(filter true,$(TARGET_SKIP_OTA_PACKAGE))))
 
-$(call add_json_bool, RestrictsAshmemUsage, $(filter true,$(TARGET_RESTRICTS_ASHMEM_USAGE)))
+$(call add_json_list, InternalBootconfig, $(INTERNAL_BOOTCONFIG))
+$(call add_json_str,  InternalBootconfigFile, $(INTERNAL_BOOTCONFIG_FILE))
 
 $(call json_end)
 
@@ -777,5 +798,6 @@ $(shell if ! cmp -s $(SOONG_VARIABLES).tmp $(SOONG_VARIABLES); then \
 	fi)
 
 include $(BUILD_SYSTEM)/soong_extra_config.mk
+include $(BUILD_SYSTEM)/soong_api.mk
 
 endif # CONFIGURE_SOONG

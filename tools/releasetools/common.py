@@ -707,18 +707,15 @@ class BuildInfo(object):
       try:
         return self.GetBuildProp("ro.build.fingerprint")
       except ExternalError:
-        try:
-          return "{}/{}/{}:{}/{}/{}:{}/{}".format(
-              self.GetBuildProp("ro.product.brand"),
-              self.GetBuildProp("ro.product.name"),
-              self.GetBuildProp("ro.product.device"),
-              self._GetPlatformVersion(),
-              self.GetBuildProp("ro.build.id"),
-              self.GetBuildProp("ro.build.version.incremental"),
-              self.GetBuildProp("ro.build.type"),
-              self.GetBuildProp("ro.build.tags"))
-        except ExternalError:
-          return self.GetPartitionFingerprint("vendor")
+        return "{}/{}/{}:{}/{}/{}:{}/{}".format(
+            self.GetBuildProp("ro.product.brand"),
+            self.GetBuildProp("ro.product.name"),
+            self.GetBuildProp("ro.product.device"),
+            self._GetPlatformVersion(),
+            self.GetBuildProp("ro.build.id"),
+            self.GetBuildProp("ro.build.version.incremental"),
+            self.GetBuildProp("ro.build.type"),
+            self.GetBuildProp("ro.build.tags"))
     return "%s/%s/%s:%s" % (
         self.GetOemProperty("ro.product.brand"),
         self.GetOemProperty("ro.product.name"),
@@ -1190,7 +1187,14 @@ class PartitionBuildProps(object):
                                       self.partition.upper())
     logger.info('Parsing build props override from %s', import_path)
 
-    lines = ReadFromInputFile(self.input_file, import_path).split('\n')
+    try:
+      if not DoesInputFileContain(self.input_file, import_path):
+        logger.info('Import path %s does not exist in input file, skipping', import_path)
+        return {}
+      lines = ReadFromInputFile(self.input_file, import_path).split('\n')
+    except (KeyError, ValueError):
+      logger.info('Failed to read import path %s, skipping', import_path)
+      return {}
     d = LoadDictionaryFromLines(lines)
     return {key: val for key, val in d.items()
             if key in self.props_allow_override}
@@ -2587,7 +2591,8 @@ def SignFile(input_name, output_name, key, password, min_api_level=None,
       OPTIONS.search_path, OPTIONS.signapk_shared_library_path)
 
   cmd = ([OPTIONS.java_path] + OPTIONS.java_args +
-         ["-Djava.library.path=" + java_library_path,
+         ["--enable-native-access=ALL-UNNAMED",
+          "-Djava.library.path=" + java_library_path,
           "-jar", os.path.join(OPTIONS.search_path, OPTIONS.signapk_path)] +
          extra_signapk_args)
   if whole_file:

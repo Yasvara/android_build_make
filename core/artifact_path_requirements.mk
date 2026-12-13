@@ -15,6 +15,9 @@ static_allowed_patterns += $(call product-installed-files,)
 # $(PRODUCT_OUT)/symbols/apex for debugging purpose. The /apex directory
 # is never compiled into a filesystem image.
 static_allowed_patterns += $(PRODUCT_OUT)/apex/%
+# $(PRODUCT_OUT)/symbols is where unstripped debug symbol files get installed. These files are
+# used for debugging and are not included in the final system image, so they are always allowed.
+static_allowed_patterns += $(PRODUCT_OUT)/symbols/%
 ifeq (true,$(BOARD_USES_SYSTEM_OTHER_ODEX))
   # Allow system_other odex space optimization.
   static_allowed_patterns += \
@@ -47,11 +50,9 @@ $(foreach makefile,$(ARTIFACT_PATH_REQUIREMENT_PRODUCTS),\
   $(eval extra_files := $(filter-out $(files) $(HOST_OUT)/%,$(product_target_FILES))) \
   $(eval files_in_requirement := $(filter $(path_patterns),$(extra_files))) \
   $(eval all_offending_files += $(files_in_requirement)) \
-	$(eval ignore_path := $(PRODUCT_ARTIFACT_PATH_REQUIREMENT_IGNORE_PATHS)) \
-	$(eval ignore_path_patterns := $(call resolve-product-relative-paths,$(ignore_path))) \
   $(eval allowed := $(PRODUCT_ARTIFACT_PATH_REQUIREMENT_ALLOWED_LIST)) \
   $(eval allowed_patterns := $(call resolve-product-relative-paths,$(allowed))) \
-  $(eval offending_files := $(filter-out $(allowed_patterns) $(ignore_path_patterns)%,$(files_in_requirement))) \
+  $(eval offending_files := $(filter-out $(allowed_patterns),$(files_in_requirement))) \
   $(eval enforcement := $(PRODUCT_ENFORCE_ARTIFACT_PATH_REQUIREMENTS)) \
   $(if $(filter-out false,$(enforcement)),\
     $(call maybe-print-list-and-error,$(offending_files),\

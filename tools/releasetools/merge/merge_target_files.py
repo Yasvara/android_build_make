@@ -137,8 +137,6 @@ from common import ExternalError
 logger = logging.getLogger(__name__)
 
 OPTIONS = common.OPTIONS
-# Always turn on verbose logging.
-OPTIONS.verbose = True
 OPTIONS.framework_target_files = None
 OPTIONS.framework_item_list = []
 OPTIONS.framework_misc_info_keys = []
@@ -519,6 +517,7 @@ def main():
   perform the heavy lifting.
   """
 
+  OPTIONS.verbose = True
   common.InitLogging()
 
   def option_handler(o, a):
@@ -653,13 +652,6 @@ def main():
   else:
     OPTIONS.framework_misc_info_keys = merge_utils.InferFrameworkMiscInfoKeys(
         input_namelist=framework_namelist)
-
-  # TODO(b/223203648): Remove the need to hardcode *_disable_sparse keys.
-  OPTIONS.framework_misc_info_keys += (
-      'system_disable_sparse',
-      'system_ext_disable_sparse',
-      'product_disable_sparse',
-  )
 
   if OPTIONS.vendor_item_list:
     OPTIONS.vendor_item_list = common.LoadListFromFile(OPTIONS.vendor_item_list)

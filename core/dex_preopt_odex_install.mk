@@ -64,6 +64,10 @@ ifeq (true,$(WITH_DEXPREOPT_ART_BOOT_IMG_ONLY))
   LOCAL_DEX_PREOPT :=
 endif
 
+ifndef LOCAL_DEX_PREOPT
+  ALL_MODULES.$(my_register_name).DEXPREOPT_DISABLED := true
+endif
+
 my_process_profile :=
 my_profile_is_text_listing :=
 
@@ -135,6 +139,10 @@ ifeq ($(LOCAL_MODULE_CLASS),APPS)
     $(my_dexpreopt_libs_compat_29) \
     $(my_dexpreopt_libs_compat_30)
 else
+  # Initialize all compat library variables to prevent carrying over values from previous modules
+  my_dexpreopt_libs_compat_28 :=
+  my_dexpreopt_libs_compat_29 :=
+  my_dexpreopt_libs_compat_30 :=
   my_dexpreopt_libs_compat :=
 endif
 
@@ -234,14 +242,9 @@ else ifeq (true,$(WITH_DEXPREOPT_ART_BOOT_IMG_ONLY))
   LOCAL_ENFORCE_USES_LIBRARIES := false
 endif
 
-# Verify LOCAL_USES_LIBRARIES/LOCAL_OPTIONAL_USES_LIBRARIES
-# If LOCAL_ENFORCE_USES_LIBRARIES is not set, default to true if either of LOCAL_USES_LIBRARIES or
-# LOCAL_OPTIONAL_USES_LIBRARIES are specified.
-# Will change the default to true unconditionally in the future.
+# Verify LOCAL_USES_LIBRARIES/LOCAL_OPTIONAL_USES_LIBRARIES against the manifest.
 ifndef LOCAL_ENFORCE_USES_LIBRARIES
-  ifneq (,$(strip $(LOCAL_USES_LIBRARIES)$(LOCAL_OPTIONAL_USES_LIBRARIES)))
-    LOCAL_ENFORCE_USES_LIBRARIES := true
-  endif
+  LOCAL_ENFORCE_USES_LIBRARIES := true
 endif
 
 my_enforced_uses_libraries :=
@@ -446,7 +449,20 @@ ifneq (true, $(PRODUCT_BROKEN_DEPRECATED_MK_SYSTEM_SERVER_JARS))
   endif
 endif
 
+my_run_dexpreopt :=
 ifdef LOCAL_DEX_PREOPT
+  ifeq (true,$(USE_BUILD_TIME_DEXOPT))
+    ifeq (APPS,$(LOCAL_MODULE_CLASS))
+      # Defer to build-time dexopt
+    else
+      my_run_dexpreopt := true
+    endif
+  else
+    my_run_dexpreopt := true
+  endif
+endif
+
+ifeq (true,$(my_run_dexpreopt))
   # System server jars must be copied into predefined locations expected by
   # dexpreopt. Copy rule must be exposed to Ninja (as it uses these files as
   # inputs), so it cannot go in dexpreopt.sh.
@@ -574,7 +590,8 @@ $(newline)	unzip -qoDD -d $(PRODUCT_OUT) $(my_dexpreopt_zip) $(installed_dex_fil
   my_dexpreopt_script :=
   my_dexpreopt_zip :=
   my_dexpreopt_zip_contents :=
-endif # LOCAL_DEX_PREOPT
+endif # my_run_dexpreopt
 endif # my_create_dexpreopt_config
 
 my_dexpreopt_libs_all :=
+my_run_dexpreopt :=

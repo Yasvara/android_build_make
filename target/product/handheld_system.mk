@@ -17,14 +17,14 @@
 # This makefile contains the system partition contents for
 # a generic phone or tablet device. Only add something here if
 # it definitely doesn't belong on other types of devices (if it
-# does, use base_vendor.mk).
+# does, use base_system.mk).
 $(call inherit-product, $(SRC_TARGET_DIR)/product/media_system.mk)
 $(call inherit-product-if-exists, frameworks/base/data/fonts/fonts.mk)
-$(call inherit-product-if-exists, external/google-fonts/dancing-script/fonts.mk)
-$(call inherit-product-if-exists, external/google-fonts/carrois-gothic-sc/fonts.mk)
-$(call inherit-product-if-exists, external/google-fonts/coming-soon/fonts.mk)
-$(call inherit-product-if-exists, external/google-fonts/cutive-mono/fonts.mk)
-$(call inherit-product-if-exists, external/google-fonts/source-sans-pro/fonts.mk)
+$(call inherit-product-if-exists, external/gf-fonts/dancingscript/fonts.mk)
+$(call inherit-product-if-exists, external/gf-fonts/carroisgothicsc/fonts.mk)
+$(call inherit-product-if-exists, external/gf-fonts/comingsoon/fonts.mk)
+$(call inherit-product-if-exists, external/gf-fonts/cutivemono/fonts.mk)
+$(call inherit-product-if-exists, external/gf-fonts/sourcesanspro/fonts.mk)
 $(call inherit-product-if-exists, external/noto-fonts/fonts.mk)
 $(call inherit-product-if-exists, external/roboto-fonts/fonts.mk)
 $(call inherit-product-if-exists, external/roboto-flex-fonts/fonts.mk)
@@ -33,13 +33,19 @@ $(call inherit-product-if-exists, external/hyphenation-patterns/patterns.mk)
 $(call inherit-product-if-exists, frameworks/base/data/keyboards/keyboards.mk)
 $(call inherit-product-if-exists, frameworks/webview/chromium/chromium.mk)
 
+# When adding a module to this block, you must also add it to the deps of the
+# `system_image_defaults` module in target/product/generic/Android.bp.
+# See tools/filelistdiff/README.md for more details.
+#
+# LINT.IfChange
 PRODUCT_PACKAGES += \
     android.software.window_magnification.prebuilt.xml \
     BasicDreams \
     BlockedNumberProvider \
-    Bluetooth \
     BluetoothMidiService \
     BookmarkProvider \
+    BuiltInPrintService \
+    CalendarProvider \
     cameraserver \
     CameraExtensionsProxy \
     CaptivePortalLogin \
@@ -48,20 +54,35 @@ PRODUCT_PACKAGES += \
     DeviceAsWebcam \
     DeviceDiagnostics \
     DownloadProviderUi \
+    EasterEgg \
     ExternalStorageProvider \
     FusedLocation \
     InputDevices \
     KeyChain \
     librs_jni \
     ManagedProvisioning \
+    MmsService \
     MtpService \
+    MusicFX \
     PacProcessor \
     preinstalled-packages-platform-handheld-system.xml \
+    PrintRecommendationService \
+    PrintSpooler \
     PrivateSpace \
+    ProxyHandler \
     screenrecord \
     SharedStorageBackup \
+    SimAppDialog \
+    TeleService \
     UserDictionaryProvider \
-    VpnDialogs
+    VpnDialogs \
+    vr \
+
+ifneq ($(RELEASE_NATIVE_OMAPI),true)
+ifneq ($(RELEASE_NATIVE_OMAPI_CUTTLEFISH),true)
+PRODUCT_PACKAGES += SecureElement
+endif
+endif
 
 ifeq ($(RELEASE_ACONFIG_INCLUDE_CONTACTS_PICKER_APP),true)
   PRODUCT_PACKAGES += ContactsPicker
@@ -69,6 +90,13 @@ endif
 
 ifeq ($(RELEASE_ACONFIG_INCLUDE_EYE_DROPPER_APP),true)
   PRODUCT_PACKAGES += EyeDropper
+endif
+
+# DocumentsUI is the legacy file manager, but it should not be added
+# if the Files apex is part of this release.
+# Its either com.android.files apex, or DocumentsUI, never both.
+ifneq ($(RELEASE_FILES_MODULE),true)
+ PRODUCT_PACKAGES += DocumentsUI
 endif
 
 # Choose the correct products based on HSUM status
@@ -83,40 +111,6 @@ PRODUCT_PACKAGES += $(RELEASE_PACKAGE_VIRTUAL_CAMERA)
 # RELEASE_PACKAGE_VIRTUAL_CAMERA build. virtual_camera_service_enabled soong config
 # variable is used to prevent accessing the service when it's not present in the build.
 $(call soong_config_set,vdm,virtual_camera_service_enabled,$(if $(RELEASE_PACKAGE_VIRTUAL_CAMERA),true,false))
-
-ifneq ($(TARGET_NO_TELEPHONY), true)
-ifneq ($(TARGET_TELEPHONY_DATA_ONLY), true)
-PRODUCT_PACKAGES += \
-  MmsService
-endif #TARGET_TELEPHONY_DATA_ONLY
-PRODUCT_PACKAGES += \
-  TeleService
-endif #TARGET_NO_TELEPHONY
-
-ifneq ($(TARGET_USES_QSPA), true)
-ifneq ($(TARGET_IS_QLMD), true)
-PRODUCT_PACKAGES += \
-    PrintSpooler
-endif #TARGET_IS_QLMD
-endif
-
-ifneq ($(TARGET_IS_QLMD), true)
-PRODUCT_PACKAGES += \
-    BuiltInPrintService \
-    CalendarProvider \
-    DocumentsUI \
-    EasterEgg \
-    MusicFX \
-    PrintRecommendationService \
-    ProxyHandler \
-    SimAppDialog \
-    vr
-endif
-
-ifneq ($(TARGET_HAS_LOW_RAM), true)
-PRODUCT_PACKAGES += \
-    SecureElement
-endif
 
 PRODUCT_SYSTEM_SERVER_APPS += \
     FusedLocation \
@@ -153,3 +147,5 @@ PRODUCT_VENDOR_PROPERTIES += \
 # Traceur for debug only
 PRODUCT_PACKAGES_ENG += \
     Traceur
+
+# LINT.ThenChange(/target/product/generic/Android.bp)

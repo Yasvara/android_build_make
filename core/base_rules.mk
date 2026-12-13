@@ -506,12 +506,8 @@ my_path_comp :=
 
 my_installed_symlinks :=
 
-ifneq (,$(LOCAL_SOONG_INSTALLED_MODULE))
-  # Soong already generated the copy rule, but make the installed location depend on the Make
-  # copy of the intermediates for now, as some rules that collect intermediates may expect
-  # them to exist.
-  $(LOCAL_INSTALLED_MODULE): $(LOCAL_BUILT_MODULE)
-else ifneq (true,$(LOCAL_UNINSTALLABLE_MODULE))
+ifeq (,$(LOCAL_SOONG_INSTALLED_MODULE))
+ifneq (true,$(LOCAL_UNINSTALLABLE_MODULE))
   $(LOCAL_INSTALLED_MODULE): PRIVATE_POST_INSTALL_CMD := $(LOCAL_POST_INSTALL_CMD)
   $(LOCAL_INSTALLED_MODULE): $(LOCAL_BUILT_MODULE)
 	@echo "Install: $@"
@@ -531,6 +527,7 @@ else ifneq (true,$(LOCAL_UNINSTALLABLE_MODULE))
   $(my_all_targets) : | $(my_installed_symlinks)
 
 endif # !LOCAL_UNINSTALLABLE_MODULE
+endif # !LOCAL_SOONG_INSTALLED_MODULE
 
 # Add dependencies on LOCAL_SOONG_INSTALL_SYMLINKS if we're installing any kind of module, not just
 # ones that set LOCAL_SOONG_INSTALLED_MODULE. This is so we can have a soong module that only
@@ -975,24 +972,6 @@ ALL_MODULES += $(my_register_name)
 # recursively expanded.
 ALL_MODULES.$(my_register_name).CLASS := \
     $(ALL_MODULES.$(my_register_name).CLASS) $(LOCAL_MODULE_CLASS)
-ifdef LOCAL_ABI_CHECKER
-ifeq ($(LOCAL_ABI_CHECKER),true)
-ALL_MODULES.$(my_register_name).SRCS := \
-    $(ALL_MODULES.$(my_register_name).SRCS) $(LOCAL_SRC_FILES)
-ALL_MODULES.$(my_register_name).STATIC := \
-    $(ALL_MODULES.$(my_register_name).STATIC) $(LOCAL_STATIC_LIBRARIES)
-ALL_MODULES.$(my_register_name).WSTATIC := \
-    $(ALL_MODULES.$(my_register_name).WSTATIC) $(LOCAL_WHOLE_STATIC_LIBRARIES)
-ALL_MODULES.$(my_register_name).EXPORT := \
-    $(ALL_MODULES.$(my_register_name).EXPORT) $(LOCAL_EXPORT_C_INCLUDES)
-ALL_MODULES.$(my_register_name).CFLAGS := \
-    $(ALL_MODULES.$(my_register_name).CFLAGS) $(LOCAL_CFLAGS)
-ALL_MODULES.$(my_register_name).ABI_CHECKER := \
-   $(ALL_MODULES.$(my_register_name).ABI_CHECKER) $(LOCAL_ABI_CHECKER)
-ALL_MODULES.$(my_register_name).INCS := \
-    $(ALL_MODULES.$(my_register_name).INCS) $(LOCAL_C_INCLUDES)
-endif
-endif
 ALL_MODULES.$(my_register_name).PATH := \
     $(ALL_MODULES.$(my_register_name).PATH) $(LOCAL_PATH)
 ALL_MODULES.$(my_register_name).TAGS := \
@@ -1117,6 +1096,11 @@ endif
 ifdef LOCAL_FILESYSTEM_AVB_ALGORITHM
   ALL_MODULES.$(my_register_name).FILESYSTEM_AVB_ALGORITHM := \
       $(ALL_MODULES.$(my_register_name).FILESYSTEM_AVB_ALGORITHM) $(LOCAL_FILESYSTEM_AVB_ALGORITHM)
+endif
+
+ifdef LOCAL_FILESYSTEM_EROFS_COMPRESS_HINTS
+  ALL_MODULES.$(my_register_name).FILESYSTEM_EROFS_COMPRESS_HINTS := \
+      $(ALL_MODULES.$(my_register_name).FILESYSTEM_EROFS_COMPRESS_HINTS) $(LOCAL_FILESYSTEM_EROFS_COMPRESS_HINTS)
 endif
 
 ifndef LOCAL_SOONG_MODULE_INFO_JSON

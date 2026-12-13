@@ -39,9 +39,6 @@ ifdef KATI_PACKAGE_MK_DIR
   .KATI_READONLY := KATI_PACKAGE_MK_DIR
 endif
 
-# add flag to indicate pure AOSP or not.
-TARGET_FWK_SUPPORTS_FULL_VALUEADDS := true
-
 # Mark variables deprecated/obsolete
 CHANGES_URL := https://android.googlesource.com/platform/build/+/master/Changes.md
 .KATI_READONLY := CHANGES_URL
@@ -55,7 +52,7 @@ $(KATI_obsolete_var ANDROID_HOST_OUT,Use HOST_OUT instead. See $(CHANGES_URL)#AN
 $(KATI_obsolete_var ANDROID_PRODUCT_OUT,Use PRODUCT_OUT instead. See $(CHANGES_URL)#ANDROID_PRODUCT_OUT)
 $(KATI_obsolete_var ANDROID_HOST_OUT_TESTCASES,Use HOST_OUT_TESTCASES instead. See $(CHANGES_URL)#ANDROID_HOST_OUT_TESTCASES)
 $(KATI_obsolete_var ANDROID_TARGET_OUT_TESTCASES,Use TARGET_OUT_TESTCASES instead. See $(CHANGES_URL)#ANDROID_TARGET_OUT_TESTCASES)
-$(KATI_deprecated_var ANDROID_BUILD_TOP,Use '.' instead. See $(CHANGES_URL)#ANDROID_BUILD_TOP)
+$(KATI_obsolete_var ANDROID_BUILD_TOP,Use '.' instead. See $(CHANGES_URL)#ANDROID_BUILD_TOP)
 $(KATI_obsolete_var \
   ANDROID_TOOLCHAIN \
   ANDROID_TOOLCHAIN_2ND_ARCH \
@@ -474,16 +471,14 @@ TARGET_RESTRICTS_ASHMEM_USAGE := false
 # If the vendor API level is 202604, then the device restricts what
 # applications can use ashmem.
 #
-# Check if the build is for CF on either WearOS or TV, as they are pinned to
+# Check if the build is for TV Cuttlefish, since it is currently pinned to
 # older kernel versions that do not have memfd_class support, and therefore
 # must continue to use ashmem unconditionally. This can be simplified to just
 # the VSR_VENDOR_API_LEVEL check once all CF instances move to kernel version
 # 6.12 or newer.
 ifeq ($(call math_gt_or_eq,$(VSR_VENDOR_API_LEVEL),202604),true)
-ifneq (true,$(CLOCKWORK_EMULATOR_PRODUCT))
 ifeq (,$(findstring x86_tv,$(PRODUCT_NAME)))
   TARGET_RESTRICTS_ASHMEM_USAGE := true
-endif
 endif
 endif
 
@@ -810,6 +805,9 @@ $(KATI_obsolete_var PRODUCT_FULL_TREBLE_OVERRIDE,Deprecated.)
 # treble products, and so BOARD_PROPERTY_OVERRIDES_SPLIT_ENABLED should be set
 # by default for full treble products.
 BOARD_PROPERTY_OVERRIDES_SPLIT_ENABLED ?= true
+ifneq ($(strip $(BOARD_PROPERTY_OVERRIDES_SPLIT_ENABLED)),true)
+  $(error BOARD_PROPERTY_OVERRIDES_SPLIT_ENABLED must be true)
+endif
 
 ifneq ($(call math_gt_or_eq,$(PRODUCT_SHIPPING_API_LEVEL),36),)
   ifneq ($(NEED_AIDL_NDK_PLATFORM_BACKEND),)
@@ -1144,7 +1142,6 @@ ifdef BOARD_KERNEL_MODULES_ZIP
   disallowed_variables := \
     BOARD_SYSTEM_KERNEL_MODULES \
     BOARD_SYSTEM_KERNEL_MODULES_BLOCKLIST_FILE \
-    BOARD_SYSTEM_KERNEL_MODULES_2ND_STAGE_16KB_MODE \
     BOARD_SYSTEM_KERNEL_MODULES_LOAD \
     BOARD_VENDOR_KERNEL_MODULES \
     BOARD_VENDOR_KERNEL_MODULES_BLOCKLIST_FILE \
@@ -1363,6 +1360,40 @@ endif
 
 include $(BUILD_SYSTEM)/sysprop_config.mk
 
+ifeq ($(RELEASE_ART_ENABLE_BUILD_TIME_DEXOPT),true)
+USE_BUILD_TIME_DEXOPT := true
+endif
+
+# Without dexpreopt, don't need to build-time dexopt
+ifneq ($(WITH_DEXPREOPT),true)
+  USE_BUILD_TIME_DEXOPT := false
+endif
+
+ifeq ($(WITH_DEXPREOPT_ART_BOOT_IMG_ONLY),true)
+  USE_BUILD_TIME_DEXOPT := false
+endif
+
+# Disable build-time dexopt if the target does not build the Java framework library.
+ifeq ($(filter framework-minus-apex,$(PRODUCT_PACKAGES)),)
+  USE_BUILD_TIME_DEXOPT := false
+endif
+
+# Forcefully disable build time dexopt if USE_SOONG_DEFINED_SYSTEM_IMAGE and not SOONG_ONLY.
+# Supporting such configuration is really tricky, because it's ambiguous to decide where to put system dexopt rules.
+# TODO(b/521336985): do either:
+#   1) correctly support SOONG_ONLY=false && USE_BUILD_TIME_DEXOPT=true && USE_SOONG_DEFINED_SYSTEM_IMAGE, or
+#   2) forbid the use of SOONG_ONLY=false && USE_SOONG_DEFINED_SYSTEM_IMAGE.
+ifeq (,$(CALLED_PRE_PRODUCT_CONFIG))
+ifeq ($(USE_SOONG_DEFINED_SYSTEM_IMAGE),true)
+  ifneq ($(firstword $(SOONG_ONLY) $(PRODUCT_SOONG_ONLY)),true)
+    ifeq ($(USE_BUILD_TIME_DEXOPT),true)
+      $(warning Disabling USE_BUILD_TIME_DEXOPT because USE_SOONG_DEFINED_SYSTEM_IMAGE is true and SOONG_ONLY is false; see b/521336985)
+      USE_BUILD_TIME_DEXOPT := false
+    endif
+  endif
+endif
+endif
+
 # Make ANDROID Soong config variables visible to Android.mk files, for
 # consistency with those defined in BoardConfig.mk files.
 include $(BUILD_SYSTEM)/android_soong_config_vars.mk
@@ -1447,8 +1478,10 @@ endif
 
 # In order to allow product-config to be run in parallel for multiple lunch targets, the build_fingerprint file is product-specific.
 BUILD_FINGERPRINT_FILE := $(PRODUCT_OUT)/build_fingerprint-$(TARGET_PRODUCT).txt
+ifeq (,$(CALLED_PRE_PRODUCT_CONFIG))
 ifneq (,$(shell mkdir -p $(PRODUCT_OUT) && echo $(BUILD_FINGERPRINT) >$(BUILD_FINGERPRINT_FILE).tmp && (if ! cmp -s $(BUILD_FINGERPRINT_FILE).tmp $(BUILD_FINGERPRINT_FILE); then mv $(BUILD_FINGERPRINT_FILE).tmp $(BUILD_FINGERPRINT_FILE); else rm $(BUILD_FINGERPRINT_FILE).tmp; fi) && grep " " $(BUILD_FINGERPRINT_FILE)))
   $(error BUILD_FINGERPRINT cannot contain spaces: "$(file <$(BUILD_FINGERPRINT_FILE))")
+endif
 endif
 BUILD_FINGERPRINT_FROM_FILE := $$(cat $(BUILD_FINGERPRINT_FILE))
 # unset it for safety.
@@ -1470,8 +1503,10 @@ BUILD_THUMBPRINT_FILE := $(PRODUCT_OUT)/build_thumbprint-$(TARGET_PRODUCT).txt
 ifeq ($(strip $(HAS_BUILD_NUMBER)),true)
 $(BUILD_THUMBPRINT_FILE): $(BUILD_NUMBER_FILE)
 endif
+ifeq (,$(CALLED_PRE_PRODUCT_CONFIG))
 ifneq (,$(shell mkdir -p $(PRODUCT_OUT) && echo $(BUILD_THUMBPRINT) >$(BUILD_THUMBPRINT_FILE).tmp && (if ! cmp -s $(BUILD_THUMBPRINT_FILE).tmp $(BUILD_THUMBPRINT_FILE); then mv $(BUILD_THUMBPRINT_FILE).tmp $(BUILD_THUMBPRINT_FILE); else rm $(BUILD_THUMBPRINT_FILE).tmp; fi) && grep " " $(BUILD_THUMBPRINT_FILE)))
   $(error BUILD_THUMBPRINT cannot contain spaces: "$(file <$(BUILD_THUMBPRINT_FILE))")
+endif
 endif
 # unset it for safety.
 BUILD_THUMBPRINT_FILE :=
@@ -1486,8 +1521,10 @@ endif
 
 # In order to allow product-config to be run in parallel for multiple lunch targets, the build_system_fingerprint file is product-specific.
 BUILD_SYSTEM_FINGERPRINT_FILE := $(PRODUCT_OUT)/build_system_fingerprint-$(TARGET_PRODUCT).txt
+ifeq (,$(CALLED_PRE_PRODUCT_CONFIG))
 ifneq (,$(shell mkdir -p $(PRODUCT_OUT) && echo $(BUILD_SYSTEM_FINGERPRINT) >$(BUILD_SYSTEM_FINGERPRINT_FILE).tmp && (if ! cmp -s $(BUILD_SYSTEM_FINGERPRINT_FILE).tmp $(BUILD_SYSTEM_FINGERPRINT_FILE); then mv $(BUILD_SYSTEM_FINGERPRINT_FILE).tmp $(BUILD_SYSTEM_FINGERPRINT_FILE); else rm $(BUILD_SYSTEM_FINGERPRINT_FILE).tmp; fi) && grep " " $(BUILD_SYSTEM_FINGERPRINT_FILE)))
   $(error BUILD_SYSTEM_FINGERPRINT cannot contain spaces: "$(file <$(BUILD_SYSTEM_FINGERPRINT_FILE))")
+endif
 endif
 BUILD_SYSTEM_FINGERPRINT_FROM_FILE := $$(cat $(BUILD_SYSTEM_FINGERPRINT_FILE))
 # unset it for safety.

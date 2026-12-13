@@ -20,9 +20,6 @@ $(MODULE_INFO_JSON): PRIVATE_MERGE_JSON_OBJECTS := $(HOST_OUT_EXECUTABLES)/merge
 $(MODULE_INFO_JSON): $(HOST_OUT_EXECUTABLES)/merge_module_info_json
 $(MODULE_INFO_JSON): $(SOONG_MODULE_INFO)
 	@echo Generating $@
-	$(foreach m, $(sort $(ALL_MODULES)), $(eval ALL_MODULES.$(m).INCS := \
-					$(patsubst -D%,,$(subst -I,,$(foreach imp,$(ALL_MODULES.$(m).IMPORTS), \
-					$(EXPORTS.$(imp).FLAGS))) $(ALL_MODULES.$(m).INCS))))
 	$(hide) echo -ne '{\n ' > $@.tmp
 	$(hide) echo -ne $(KATI_foreach_sep m,$(COMMA)$(_NEWLINE), $(sort $(ALL_MAKE_MODULE_INFO_JSON_MODULES)),\
 		'"$(m)": {' \
@@ -40,12 +37,6 @@ $(MODULE_INFO_JSON): $(SOONG_MODULE_INFO)
 			$(call write-optional-json-list, "static_libs", $(sort $(ALL_MODULES.$(m).STATIC_LIBS))) \
 			$(call write-optional-json-list, "system_shared_libs", $(sort $(ALL_MODULES.$(m).SYSTEM_SHARED_LIBS))) \
 			$(call write-optional-json-list, "srcs", $(sort $(ALL_MODULES.$(m).SRCS))) \
-			$(call write-optional-json-list, "incs", $(sort $(ALL_MODULES.$(m).INCS))) \
-			$(call write-optional-json-list, "static", $(sort $(ALL_MODULES.$(m).STATIC))) \
-			$(call write-optional-json-list, "wstatic", $(sort $(ALL_MODULES.$(m).WSTATIC))) \
-			$(call write-optional-json-list, "export", $(sort $(ALL_MODULES.$(m).EXPORT))) \
-			$(call write-optional-json-list, "cflags", $(sort $(ALL_MODULES.$(m).CFLAGS))) \
-			$(call write-optional-json-list, "abi_checker", $(sort $(ALL_MODULES.$(m).ABI_CHECKER))) \
 			$(call write-optional-json-list, "srcjars", $(sort $(ALL_MODULES.$(m).SRCJARS))) \
 			$(call write-optional-json-list, "classes_jar", $(sort $(ALL_MODULES.$(m).CLASSES_JAR))) \
 			$(call write-optional-json-list, "test_mainline_modules", $(sort $(ALL_MODULES.$(m).TEST_MAINLINE_MODULES))) \
@@ -61,7 +52,7 @@ $(MODULE_INFO_JSON): $(SOONG_MODULE_INFO)
 			$(call write-optional-json-bool, "test_module_config_base", $(ALL_MODULES.$(m).TEST_MODULE_CONFIG_BASE)) \
 			$(call write-optional-json-bool, "make", $(if $(ALL_MODULES.$(m).IS_SOONG_MODULE),,true)) \
 			$(call write-optional-json-bool, "make_generated_module_info", true) \
-		'}') '\n}\n' | sed -e 's/, *\]/]/g' -e 's/, *\}/ }/g' -e '$$s/,$$//' >> $@.tmp
+		'}')'\n}\n' >> $@.tmp
 	$(PRIVATE_MERGE_JSON_OBJECTS) -o $@ $(PRIVATE_SOONG_MODULE_INFO) $@.tmp
 	rm $@.tmp
 
@@ -71,9 +62,3 @@ module-info: $(MODULE_INFO_JSON)
 droidcore-unbundled: $(MODULE_INFO_JSON)
 
 $(call dist-for-goals, general-tests droidcore-unbundled dist_files module-info, $(MODULE_INFO_JSON))
-
-# On every build, generate an all_modules.txt file to be used for autocompleting
-# the m command. After timing this using $(shell date +"%s.%3N"), it only adds
-# 0.01 seconds to the internal master build, and will only rerun on builds that
-# rerun kati.
-$(file >$(PRODUCT_OUT)/all_modules.txt,$(subst $(space),$(newline),$(ALL_MODULES)))

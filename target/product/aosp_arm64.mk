@@ -67,13 +67,6 @@ MODULE_BUILD_FROM_SOURCE ?= true
 
 $(call inherit-product, $(SRC_TARGET_DIR)/product/gsi_release.mk)
 
-#
-# The Bluetooth namespace needs to be selected to include the default
-# Bluetooth implementation
-#
-PRODUCT_SOONG_NAMESPACES += vendor/qcom/opensource/commonsys/packages/apps/Bluetooth
-PRODUCT_SOONG_NAMESPACES += vendor/qcom/opensource/commonsys/system/bt/conf
-
 PRODUCT_SOONG_DEFINED_SYSTEM_IMAGE := aosp_system_image
 USE_SOONG_DEFINED_SYSTEM_IMAGE := true
 
@@ -85,3 +78,5 @@ PRODUCT_BRAND := Android
 PRODUCT_MODEL := AOSP on ARM64
 
 PRODUCT_NO_BIONIC_PAGE_SIZE_MACRO := true
+
+PRODUCT_ENABLE_UFFD_GC := true

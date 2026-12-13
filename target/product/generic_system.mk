@@ -24,21 +24,23 @@ $(call inherit-product-if-exists, vendor/google/security/adb/vendor_key.mk)
 # Enable updating of APEXes
 $(call inherit-product, $(SRC_TARGET_DIR)/product/updatable_apex.mk)
 
+# When adding a module to this block, you must also add it to the deps of the
+# `system_image_defaults` module in target/product/generic/Android.bp.
+# See tools/filelistdiff/README.md for more details.
+#
+# LINT.IfChange
+
 # Shared java libs
 PRODUCT_PACKAGES += \
     com.android.nfc_extras \
 
 # Applications
 PRODUCT_PACKAGES += \
-    PartnerBookmarksProvider
-
-ifneq ($(TARGET_NO_TELEPHONY), true)
-ifneq ($(TARGET_TELEPHONY_DATA_ONLY), true)
-PRODUCT_PACKAGES += \
+    LiveWallpapersPicker \
+    PartnerBookmarksProvider \
     preinstalled-packages-platform-generic-system.xml \
-    Stk
-endif #TARGET_TELEPHONY_DATA_ONLY
-endif #TARGET_NO_TELEPHONY
+    Stk \
+    Tag \
 
 # OTA support
 PRODUCT_PACKAGES += \
@@ -64,13 +66,6 @@ PRODUCT_PACKAGES += libfwdlockengine
 # These lists will be pruned periodically.
 PRODUCT_PACKAGES += \
     android.hardware.secure_element@1.0 \
-    android.hardware.radio@1.0 \
-    android.hardware.radio@1.1 \
-    android.hardware.radio@1.2 \
-    android.hardware.radio@1.3 \
-    android.hardware.radio@1.4 \
-    android.hardware.radio.config@1.0 \
-    android.hardware.radio.deprecated@1.0 \
     libaudio-resampler \
     libaudiohal \
     libdrm \
@@ -79,12 +74,6 @@ PRODUCT_PACKAGES += \
     libminui \
     libnl \
     libprotobuf-cpp-full \
-
-ifneq ($(TARGET_IS_QLMD), true)
-PRODUCT_PACKAGES += \
-    LiveWallpapersPicker \
-    Tag
-endif
 
 # These libraries are empty and have been combined into libhidlbase, but are still depended
 # on by things off /system.
@@ -128,6 +117,8 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     android.software.credentials.prebuilt.xml
 
+# LINT.ThenChange(/target/product/generic/Android.bp)
+
 # Enable dynamic partition size
 PRODUCT_USE_DYNAMIC_PARTITION_SIZE := true
 
@@ -144,25 +135,7 @@ PRODUCT_SYSTEM_MANUFACTURER := Android
 PRODUCT_SYSTEM_MODEL := Generic System
 PRODUCT_SYSTEM_DEVICE := generic
 
-_base_mk_allowed_list := \
-    $(TARGET_COPY_OUT_SYSTEM_EXT)/lib/vendor.qti.hardware.display.composer@3.0.so \
-    $(TARGET_COPY_OUT_SYSTEM_EXT)/lib64/vendor.qti.hardware.display.composer@3.0.so
-
-
-ifeq (true,$(TARGET_USES_QSSI))
-ifeq (true,$(TARGET_HW_DISK_ENCRYPTION))
-_base_mk_allowed_list += \
-    $(TARGET_COPY_OUT_SYSTEM_EXT)/lib64/libcryptfs_hw.so \
-    $(TARGET_COPY_OUT_SYSTEM_EXT)/lib64/vendor.qti.hardware.cryptfshw@1.0.so
-endif
-
-_base_mk_allowed_list += \
-    $(TARGET_COPY_OUT_SYSTEM_EXT)/lib/vendor.qti.hardware.camera.device@1.0.so \
-    $(TARGET_COPY_OUT_SYSTEM_EXT)/lib64/libvr_amb_engine.so \
-    $(TARGET_COPY_OUT_SYSTEM_EXT)/lib64/libvr_object_engine.so \
-    $(TARGET_COPY_OUT_SYSTEM_EXT)/lib64/libvr_sam_wrapper.so \
-    $(TARGET_COPY_OUT_SYSTEM_EXT)/lib64/libvraudio.so
-endif
+_base_mk_allowed_list :=
 
 _my_allowed_list := $(_base_mk_allowed_list)
 
@@ -171,7 +144,7 @@ _my_paths := \
   $(TARGET_COPY_OUT_ROOT)/ \
   $(TARGET_COPY_OUT_SYSTEM)/ \
 
-$(call require-artifacts-in-path-relaxed, $(_my_paths), $(_my_allowed_list))
+$(call require-artifacts-in-path, $(_my_paths), $(_my_allowed_list))
 
 # Product config map to toggle between sources and prebuilts of required mainline modules
 PRODUCT_RELEASE_CONFIG_MAPS += $(wildcard build/release/gms_mainline/required/release_config_map.textproto)

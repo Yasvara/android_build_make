@@ -137,8 +137,13 @@ function _get_build_var_cached()
 function get_host_prebuilt_prefix
 {
   local un=$(uname)
+  local machine=$(uname -m)
   if [[ $un == "Linux" ]] ; then
-    echo linux-x86
+    if [[ $machine == "aarch64" ]] ; then
+      echo linux-arm64
+    else
+      echo linux-x86
+    fi
   elif [[ $un == "Darwin" ]] ; then
     echo darwin-x86
   else
@@ -473,9 +478,7 @@ function _lunch_meat()
         return 1
     fi
     export TARGET_PRODUCT=$(_get_build_var_cached TARGET_PRODUCT)
-    export TARGET_BOARD_PLATFORM=$(_get_build_var_cached TARGET_BOARD_PLATFORM)
     export TARGET_BUILD_VARIANT=$(_get_build_var_cached TARGET_BUILD_VARIANT)
-    export PLATFORM_VERSION=$(_get_build_var_cached PLATFORM_VERSION)
     export TARGET_RELEASE=$release
     # Note this is the string "release", not the value of the variable.
     export TARGET_BUILD_TYPE=release
@@ -574,18 +577,8 @@ function lunch()
     # Handle the legacy format
     local legacy=$(echo $1 | grep "-")
     if [[ $# -eq 1 && -n $legacy ]]; then
-        # Count the number of hyphens in the input
-        hyphen_count=$(echo "$1" | awk -F"-" '{print NF-1}')
-        # Split the input string based on the number of hyphens
-        if [[ $hyphen_count -eq 1 ]]; then
-            IFS="-" read -r product variant <<< "$1"
-            # Set default release
-            release="cp2a"
-            echo "Release not specified, defaulting to $release build"
-        elif [[ $hyphen_count -eq 2 ]]; then
-            IFS="-" read -r product release variant <<< "$1"
-        fi
-    if [[ -z "$product" ]] || [[ -z "$release" ]] || [[ -z "$variant" ]]; then
+        IFS="-" read -r product release variant <<< "$1"
+        if [[ -z "$product" ]] || [[ -z "$release" ]] || [[ -z "$variant" ]]; then
             echo "Invalid lunch combo: $1" 1>&2
             echo "Valid combos must be of the form <product>-<release>-<variant> when using" 1>&2
             echo "the legacy format.  Run 'lunch --help' for usage." 1>&2
@@ -912,14 +905,14 @@ function fastboot() {
     run_tool_with_logging "FASTBOOT" $FASTBOOT "${@}"
 }
 
-function flashall()
-{
-    local T=$(gettop)
-    if [ "$T" ]; then
-        "$T/vendor/google/tools/flashall" "$@"
-    else
-        echo "Couldn't locate the top of the tree.  Try setting TOP."
+function acloud() {
+    local ACLOUD=$(command which acloud)
+    if [ -z "$ACLOUD" ]; then
+        echo "Command acloud not found; try lunch (and building) first?"
+        return 1
     fi
+    # Support tool event logging for acloud command.
+    run_tool_with_logging "ACLOUD" $ACLOUD "${@}"
 }
 
 # communicate with a running device or emulator, set up necessary state,
@@ -1044,7 +1037,7 @@ function gomod() {
 
 function _complete_android_module_names() {
     local word=${COMP_WORDS[COMP_CWORD]}
-    COMPREPLY=( $(allmod | grep -E "^$word") )
+    COMPREPLY=( $(allmod | LC_ALL=C grep -iE "^$word") )
 }
 
 function get_make_command()
@@ -1064,43 +1057,6 @@ function get_make_command()
     fi
 }
 
-function call_hook
-{
-    if [ "$2" = "-h" ] ||[ "$2" = "clean" ] ||[ "$2" = "--help" ]; then
-        return 0
-    fi
-    local T=$(gettop)
-    local ARGS
-    if [ "$T" ]; then
-        if [ "$1" = "m" ] ||  [ "$1" = "make" ] || [ "$1" = "mma" ] ||  [ "$1" = "mmma" ]; then
-            ARGS=$T
-        elif [ "$1" = "mm" ]; then
-            ARGS=`/bin/pwd`
-        elif [ "$1" = "mmm" ]; then
-            local DIRS=$(echo "${@:2}" | awk -v RS=" " -v ORS=" " '/^[^-].*$/')
-            local prefix=`/bin/pwd`
-            for dir in $DIRS
-            do
-                ARGS+=$prefix"/"$dir" "
-            done
-            echo $ARGS
-        fi
-        if [ -e $T/${QCPATH}/common/restriction_checker/restriction_checker.py ]; then
-            python $T/${QCPATH}/common/restriction_checker/restriction_checker.py $T $ARGS
-        else
-            echo "Restriction Checker not present, skipping.."
-        fi
-        local ret_val=$?
-        if [ $ret_val -ne 0 ]; then
-            echo "Violations detected, aborting build."
-        fi
-        return $ret_val
-    else
-        echo "Couldn't locate the top of the tree.  Try setting TOP."
-        return 1
-    fi
-}
-
 function make()
 {
     _wrap_build $(get_make_command "$@") "$@"
@@ -1116,18 +1072,14 @@ function enable_zsh_completion() {
 }
 
 function validate_current_shell() {
-    local current_sh="$(ps -o command -p $$)"
-    case "$current_sh" in
-        *bash*)
-            function check_type() { type -t "$1"; }
-            ;;
-        *zsh*)
-            function check_type() { type "$1"; }
-            enable_zsh_completion ;;
-        *)
-            echo -e "WARNING: Only bash and zsh are supported.\nUse of other shell would lead to erroneous results."
-            ;;
-    esac
+    if [ -n "$BASH_VERSION" ]; then
+        function check_type() { type -t "$1"; }
+    elif [ -n "$ZSH_VERSION" ]; then
+        function check_type() { type "$1"; }
+        enable_zsh_completion
+    else
+        echo -e "WARNING: Only bash and zsh are supported.\nUse of other shell would lead to erroneous results."
+    fi
 }
 
 # Execute the contents of any vendorsetup.sh files we can find.
@@ -1169,7 +1121,7 @@ function source_vendorsetup() {
         else
             local found=
             for a in "${allowed_files[@]}"; do
-                if [[ "$T/$f" == *"$a"* ]]; then
+                if [[ "$f" == "$a" ]]; then
                     echo "including $f"
                     . "$T/$f"
                     found=y

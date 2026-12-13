@@ -880,6 +880,8 @@ property from affected Android.bp files using bpmodify.
 go run bpmodify.go -w -m=module_name -remove-property=true -property=clang filepath
 ```
 
+`BUILD_BROKEN_CLANG_PROPERTY` can be used as temporarily workaround
+
 
 ### Stop using clang_cflags and clang_asflags
 

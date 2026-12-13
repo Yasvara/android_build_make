@@ -16,8 +16,9 @@
 
 # Base modules and settings for the system partition.
 #
-# When adding a module to this list, you must also add it to the deps of the system_image_defaults
-# module in target/product/generic/Android.bp. See tools/filelistdiff/README.md for more details.
+# When adding a module to this block, you must also add it to the deps of the
+# `system_image_defaults` module in target/product/generic/Android.bp.
+# See tools/filelistdiff/README.md for more details.
 #
 # LINT.IfChange
 PRODUCT_PACKAGES += \
@@ -79,8 +80,10 @@ PRODUCT_PACKAGES += \
     com.android.permission \
     com.android.resolv \
     com.android.rkpd \
+    com.android.neuralnetworks \
     com.android.scheduling \
     com.android.sdkext \
+    com.android.telephonycore \
     com.android.tethering \
     $(RELEASE_PACKAGE_TZDATA_MODULE) \
     com.android.uprobestats \
@@ -89,11 +92,13 @@ PRODUCT_PACKAGES += \
     com.android.wifi \
     ContactsProvider \
     content \
+    cpustatsd \
+    CtsShimPrebuilt \
+    CtsShimPrivPrebuilt \
     debuggerd\
     device_config \
     dmctl \
     dnsmasq \
-    dmesgd \
     DownloadProvider \
     dpm \
     dump.erofs \
@@ -144,6 +149,7 @@ PRODUCT_PACKAGES += \
     kcmdlinectrl \
     kcmdlinemodprobe \
     keystore2 \
+    credstore \
     ld.mc \
     libaaudio \
     libalarm_jni \
@@ -173,6 +179,7 @@ PRODUCT_PACKAGES += \
     libgui \
     libhardware \
     libhardware_legacy \
+    libhid_jni \
     libincident \
     libinput \
     libinputflinger \
@@ -191,6 +198,8 @@ PRODUCT_PACKAGES += \
     libneuralnetworks_packageinfo \
     libOpenMAXAL \
     libOpenSLES \
+    libopenxr \
+    openxr_active_runtime.json \
     libpdfium \
     libpower \
     libpowermanager \
@@ -198,7 +207,6 @@ PRODUCT_PACKAGES += \
     librtp_jni \
     libsensorservice \
     libsfplugin_ccodec \
-    libskia \
     libsonic \
     libsonivox \
     libsoundpool \
@@ -215,6 +223,8 @@ PRODUCT_PACKAGES += \
     libvintf_jni \
     libvulkan \
     libwilhelm \
+    libwrapfd \
+    llkd \
     llndk_libs \
     lmkd \
     LocalTransport \
@@ -223,19 +233,17 @@ PRODUCT_PACKAGES += \
     logd \
     lpdump \
     lshal \
-    mdnsd \
     mediacodec.policy \
     mediacodeclist_generator \
     mediaextractor \
     media_profiles_V1_0.dtd \
     mediaserver \
-    mediaserver64 \
-    mediaserverwrapper \
     mke2fs \
     mkfs.erofs \
     mm_daemon \
     mm_daemon_setup \
     monkey \
+    modprobe \
     misctrl \
     mtectrl \
     ndc \
@@ -261,6 +269,8 @@ PRODUCT_PACKAGES += \
     preinstalled-packages-strict-signature.xml \
     privapp-permissions-platform.xml \
     prng_seeder \
+    profcollectctl \
+    profcollectd \
     recovery-persist \
     resize2fs \
     rss_hwm_reset \
@@ -306,14 +316,6 @@ PRODUCT_PACKAGES += \
     watchdogd \
     wifi.rc \
     wm \
-# LINT.ThenChange(/target/product/generic/Android.bp)
-
-ifneq ($(TARGET_IS_QLMD), true)
-PRODUCT_PACKAGES += \
-    com.android.neuralnetworks \
-    CtsShimPrebuilt \
-    CtsShimPrivPrebuilt
-endif
 
 ifeq ($(RELEASE_CROSS_DEVICE_SYNC),true)
   PRODUCT_PACKAGES += \
@@ -335,13 +337,6 @@ endif
 ifneq ($(RELEASE_ONDEVICE_INTELLIGENCE_MODULE),true)
   PRODUCT_PACKAGES += \
         framework-ondeviceintelligence-platform
-
-endif
-
-# Non-updatable NSC classes. Replaced by framework-conscrypt-nsc.
-ifneq ($(RELEASE_CONSCRYPT_NSC),true)
-  PRODUCT_PACKAGES += \
-        framework-network-security-config \
 
 endif
 
@@ -380,15 +375,6 @@ ifeq ($(RELEASE_USE_WEBVIEW_BOOTSTRAP_MODULE),true)
         com.android.webview.bootstrap
 endif
 
-ifeq ($(RELEASE_TELEPHONY_MODULE),true)
-    PRODUCT_PACKAGES += \
-       com.android.telephonycore
-
-else
-    PRODUCT_PACKAGES += \
-        framework-platformtelephony
-endif
-
 ifeq ($(RELEASE_NPUMANAGER_MODULE),true)
     PRODUCT_PACKAGES += \
        com.android.npumanager \
@@ -419,6 +405,10 @@ endif
 ifeq ($(RELEASE_PROCESS_MEMORY_GUARDIAN_DAEMON),true)
   PRODUCT_PACKAGES += \
         pmg_daemon
+endif
+
+ifeq ($(RELEASE_FILES_MODULE),true)
+    PRODUCT_PACKAGES += com.android.files
 endif
 
 # VINTF data for system image
@@ -494,6 +484,8 @@ PRODUCT_PACKAGES += \
     libGLESv1_CM_angle \
     libGLESv2_angle
 
+# LINT.ThenChange(/target/product/generic/Android.bp)
+
 # For testing purposes
 ifeq ($(FORCE_AUDIO_SILENT), true)
     PRODUCT_SYSTEM_PROPERTIES += ro.audio.silent=1
@@ -560,8 +552,8 @@ PRODUCT_SYSTEM_PROPERTIES += debug.atrace.tags.enableflags=0
 PRODUCT_SYSTEM_PROPERTIES += persist.traced.enable=1
 PRODUCT_SYSTEM_PROPERTIES += ro.surface_flinger.game_default_frame_rate_override=60
 PRODUCT_SYSTEM_PROPERTIES += persist.pcc.audit_mode.enabled=0
-PRODUCT_SYSTEM_PROPERTIES += persist.pcc.audit_mode.max_log_files=10
-PRODUCT_SYSTEM_PROPERTIES += persist.pcc.audit_mode.max_log_file_size_kb=10240
+PRODUCT_SYSTEM_PROPERTIES += persist.pcc.audit_mode.max_log_files=1
+PRODUCT_SYSTEM_PROPERTIES += persist.pcc.audit_mode.max_log_file_size_kb=102400
 PRODUCT_SYSTEM_PROPERTIES += persist.pcc.audit_mode.batching.enabled=1
 PRODUCT_SYSTEM_PROPERTIES += persist.pcc.audit_mode.batching.max_batch_size=100
 PRODUCT_SYSTEM_PROPERTIES += persist.pcc.audit_mode.batching.flush_time_ms=10000
@@ -570,6 +562,11 @@ PRODUCT_SYSTEM_PROPERTIES += persist.pcc.audit_mode.batching.flush_time_ms=10000
 ifneq ($(RELEASE_ADBD_OPEN_VSOCK_PORT),)
 PRODUCT_SYSTEM_PROPERTIES += service.adb.listen_addrs?=vsock:8382
 endif
+
+# When adding a module to this block, you must also add it to the deps of the
+# `system_image_defaults` module in target/product/generic/Android.bp.
+# See tools/filelistdiff/README.md for more details.
+# LINT.IfChange
 
 # Include kernel configs.
 PRODUCT_PACKAGES += \
@@ -595,8 +592,6 @@ PRODUCT_PACKAGES_DEBUG := \
     ot-ctl \
     overlay_remounter \
     procrank \
-    profcollectd \
-    profcollectctl \
     record_binder \
     servicedispatcher \
     showmap \
@@ -613,10 +608,7 @@ PRODUCT_PACKAGES_DEBUG := \
     unwind_reg_info \
     unwind_symbols \
 
-ifeq ($(LINEAGE_BUILD),)
-PRODUCT_PACKAGES_DEBUG += \
-    su
-endif
+# LINT.ThenChange(/target/product/generic/Android.bp)
 
 # The set of packages whose code can be loaded by the system server.
 PRODUCT_SYSTEM_SERVER_APPS += \
@@ -647,8 +639,11 @@ ifneq (,$(RELEASE_NATIVE_FRAMEWORK_PROTOTYPE))
         zygote_next
 endif
 
-# Whether to use Java or new native (Rust) OMAPI implementation
-ifeq ($(RELEASE_NATIVE_OMAPI),true)
+# Whether to use Java or new native (Rust) OMAPI implementation.
+# Checks global RELEASE_NATIVE_OMAPI or any target-isolated flag (e.g. RELEASE_NATIVE_OMAPI_{SOMETHING}).
+NATIVE_OMAPI := $(RELEASE_NATIVE_OMAPI)
+NATIVE_OMAPI += $(RELEASE_NATIVE_OMAPI_CUTTLEFISH)
+ifneq (,$(filter true,$(NATIVE_OMAPI)))
     PRODUCT_PACKAGES += \
         omapi
 else
@@ -661,6 +656,21 @@ ifneq (,$(RELEASE_AISEAL_FRAMEWORK))
         aisealhostservice \
         AppSearchAiSealConfig
 endif
+
+ifeq ($(RELEASE_DMESGD_RUST_BACKEND),true)
+    PRODUCT_PACKAGES += dmesgd_rust
+else
+    PRODUCT_PACKAGES += dmesgd
+endif
+
+ifeq ($(RELEASE_ZYGOTE_AWARE_PAGE_TABLE_SHARING),true)
+    PRODUCT_PACKAGES += \
+        libzygote_bundle
+endif
+
+
+PRODUCT_PRODUCT_PROPERTIES +=  \
+    android.transparency.roots_url=https://android.googleapis.com/attestation/root
 
 $(call inherit-product, $(SRC_TARGET_DIR)/product/runtime_libart.mk)
 

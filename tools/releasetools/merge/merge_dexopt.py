@@ -43,10 +43,6 @@ def MergeDexopt(temp_dir, output_target_files_dir):
     output_target_files_dir: The name of a directory that will be used to create
       the output target files package after all the special cases are processed.
   """
-  # TODO(b/290110288)
-  if OPTIONS.vendor_misc_info.get('building_with_vsdk') == 'true':
-      return
-
   # Load vendor and framework META/misc_info.txt.
   if (OPTIONS.vendor_misc_info.get('building_with_vsdk') != 'true' or
       OPTIONS.framework_dexpreopt_tools is None or
@@ -131,14 +127,6 @@ def MergeDexopt(temp_dir, output_target_files_dir):
   ]
   logging.info('    running %s', command)
   subprocess.check_call(command)
-
-  # TODO(b/220167405): remove BootImageProfiles field until these files are included.
-  dexpreopt_framework_config = os.path.join(dexpreopt_framework_config_files_temp_dir, 'dexpreopt.config')
-  with open(dexpreopt_framework_config, 'r') as f:
-    framework_config_data = json.load(f)
-  framework_config_data["BootImageProfiles"] = []
-  with open(dexpreopt_framework_config, 'w') as f:
-    json.dump(framework_config_data, f)
 
   # Modify system config to point to the tools that have been extracted.
   # Absolute or .. paths are not allowed  by the dexpreopt_gen tool in

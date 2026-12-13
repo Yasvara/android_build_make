@@ -14,25 +14,23 @@
 # limitations under the License.
 #
 
+# When adding a module to this block, you must also add it to the deps of the
+# `system_image_defaults` module in target/product/generic/Android.bp.
+# See tools/filelistdiff/README.md for more details.
+#
+# LINT.IfChange
+
 # This is the list of modules that are specific to products that have telephony
 # hardware, and install on the system partition.
 
-# Set flag to enable compilation of vendor value-adds to Android Telephony.
-TARGET_USES_QCOM_BSP_ATEL := true
-
 PRODUCT_PACKAGES := \
-
-ifneq ($(TARGET_NO_TELEPHONY), true)
-ifneq ($(TARGET_TELEPHONY_DATA_ONLY), true)
-PRODUCT_PACKAGES += \
     ONS \
-    com.android.cellbroadcast \
-    CellBroadcastLegacyApp
-endif #TARGET_TELEPHONY_DATA_ONLY
-PRODUCT_PACKAGES += \
     CarrierDefaultApp \
     CallLogBackup \
-    preinstalled-packages-platform-telephony-system.xml
-endif #TARGET_NO_TELEPHONY
+    com.android.cellbroadcast \
+    CellBroadcastLegacyApp \
+    preinstalled-packages-platform-telephony-system.xml \
+
+# LINT.ThenChange(/target/product/generic/Android.bp)
 
 PRODUCT_COPY_FILES := \

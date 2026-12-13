@@ -26,8 +26,8 @@ ifneq ($(filter integer_overflow, $(my_global_sanitize)),)
 
   ifneq ($(strip $(foreach dir,$(subst $(comma),$(space),$(combined_exclude_paths)),\
          $(filter $(dir)%,$(LOCAL_PATH)))),)
-    my_global_sanitize := $(filter-out integer_overflow signed-integer-overflow unsigned-integer-overflow,$(my_global_sanitize))
-    my_global_sanitize_diag := $(filter-out integer_overflow signed-integer-overflow unsigned-integer-overflow,$(my_global_sanitize_diag))
+    my_global_sanitize := $(filter-out integer_overflow,$(my_global_sanitize))
+    my_global_sanitize_diag := $(filter-out integer_overflow,$(my_global_sanitize_diag))
   endif
 endif
 
@@ -127,57 +127,6 @@ ifeq ($(LOCAL_SANITIZE),never)
   my_sanitize_diag :=
 endif
 
-ifndef LOCAL_IS_HOST_MODULE
-# Enable integer_overflow in included paths.
-ifeq ($(filter integer_overflow signed-integer-overflow unsigned-integer-overflow, $(my_sanitize)),)
-  ifneq ($(filter arm64,$(TARGET_$(LOCAL_2ND_ARCH_VAR_PREFIX)ARCH)),)
-    combined_include_paths := $(INTEGER_OVERFLOW_INCLUDE_PATHS) \
-                              $(PRODUCT_INTEGER_OVERFLOW_INCLUDE_PATHS)
-
-    ifneq ($(strip $(foreach dir,$(subst $(comma),$(space),$(combined_include_paths)),\
-           $(filter $(dir)%,$(LOCAL_PATH)))),)
-      my_sanitize := signed-integer-overflow $(my_sanitize)
-      my_sanitize := unsigned-integer-overflow $(my_sanitize)
-    endif
-  endif
-endif
-
-#Disable integer_overflow in excluded paths
-ifneq ($(filter integer_overflow signed-integer-overflow unsigned-integer-overflow, $(my_sanitize)),)
-  combined_exclude_paths := $(INTEGER_OVERFLOW_EXCLUDE_PATHS) \
-                            $(PRODUCT_INTEGER_OVERFLOW_EXCLUDE_PATHS)
-
-  ifneq ($(strip $(foreach dir,$(subst $(comma),$(space),$(combined_exclude_paths)),\
-         $(filter $(dir)%,$(LOCAL_PATH)))),)
-    my_sanitize := $(filter-out integer_overflow signed-integer-overflow unsigned-integer-overflow,$(my_sanitize))
-    my_sanitize_diag := $(filter-out integer_overflow signed-integer-overflow unsigned-integer-overflow,$(my_sanitize_diag))
-  endif
-endif
-endif
-
-ifndef LOCAL_IS_HOST_MODULE
-# Enable bounds in included paths.
-ifeq ($(filter bounds, $(my_sanitize)),)
-  combined_include_paths := $(BOUNDS_INCLUDE_PATHS) \
-                              $(PRODUCT_BOUNDS_INCLUDE_PATHS)
-  ifneq ($(strip $(foreach dir,$(subst $(comma),$(space),$(combined_include_paths)),\
-           $(filter $(dir)%,$(LOCAL_PATH)))),)
-    my_sanitize := bounds $(my_sanitize)
-  endif
-endif
-
-# Disable bounds in excluded paths.
-ifneq ($(filter bounds, $(my_sanitize)),)
-  combined_exclude_paths := $(BOUNDS_EXCLUDE_PATHS) \
-                            $(PRODUCT_BOUNDS_EXCLUDE_PATHS)
-  ifneq ($(strip $(foreach dir,$(subst $(comma),$(space),$(combined_exclude_paths)),\
-         $(filter $(dir)%,$(LOCAL_PATH)))),)
-    my_sanitize := $(filter-out bounds,$(my_sanitize))
-    my_sanitize_diag := $(filter-out bounds,$(my_sanitize_diag))
-  endif
-endif
-endif
-
 # Enable CFI in included paths.
 ifeq ($(filter cfi, $(my_sanitize)),)
   combined_include_paths := $(CFI_INCLUDE_PATHS) \
@@ -191,18 +140,6 @@ ifeq ($(filter cfi, $(my_sanitize)),)
          $(filter $(dir)%,$(LOCAL_PATH)))),)
       my_sanitize := cfi $(my_sanitize)
     endif
-  endif
-endif
-
-#Disable CFI in excluded paths
-ifneq ($(filter cfi, $(my_sanitize)),)
-  combined_exclude_paths := $(CFI_EXCLUDE_PATHS) \
-                            $(PRODUCT_CFI_EXCLUDE_PATHS)
-
-  ifneq ($(strip $(foreach dir,$(subst $(comma),$(space),$(combined_exclude_paths)),\
-         $(filter $(dir)%,$(LOCAL_PATH)))),)
-    my_sanitize := $(filter-out cfi,$(my_sanitize))
-    my_sanitize_diag := $(filter-out cfi,$(my_sanitize_diag))
   endif
 endif
 
@@ -496,9 +433,6 @@ ifneq ($(filter cfi,$(my_sanitize)),)
     my_cflags += -fvisibility=default
   endif
   my_ldflags += $(CFI_EXTRA_LDFLAGS)
-  my_ldflags += $(LOCAL_LDFLAGS_OVERRIDE)
-  my_cflags += $(LOCAL_CFLAGS_OVERRIDE)
-  my_asflags += $(LOCAL_ASFLAGS_OVERRIDE)
 
   ifeq ($(LOCAL_FORCE_STATIC_EXECUTABLE),true)
         my_ldflags := $(filter-out -fsanitize-cfi-cross-dso,$(my_ldflags))
@@ -637,9 +571,7 @@ endif
 ifneq ($(findstring fsanitize,$(my_cflags)),)
   ifneq ($(findstring integer,$(my_cflags)),)
     ifeq ($(findstring sanitize=unsigned-shift-base,$(my_cflags)),)
-      ifneq ($(my_sdclang),true)
-        my_cflags += -fno-sanitize=unsigned-shift-base
-      endif
+      my_cflags += -fno-sanitize=unsigned-shift-base
     endif
   endif
 endif

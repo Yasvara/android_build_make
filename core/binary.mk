@@ -133,7 +133,7 @@ my_tidy_checks := $(subst $(space),,$(my_tidy_checks))
 # If clang-tidy is being used, don't use the RBE pool (as clang-tidy runs in
 # the same action, and is not remoted)
 my_pool :=
-ifeq (,$(strip $(my_cc))$(strip $(my_cxx))$(strip $(my_tidy_checks)$(strip LOCAL_SDCLANG)$(strip LOCAL_SDCLANG_2)))
+ifeq (,$(strip $(my_cc))$(strip $(my_cxx))$(strip $(my_tidy_checks)))
   my_pool := $(RBE_POOL)
 endif
 
@@ -469,17 +469,6 @@ ifeq ($(my_clang),false)
     $(call pretty-error,LOCAL_CLANG false is no longer supported)
 endif
 
-my_sdclang := $(strip $(LOCAL_SDCLANG))
-ifeq ($(SDCLANG),true)
-    ifeq ($(my_sdclang),)
-        my_sdclang := true
-    endif
-endif
-
-ifeq ($(FORCE_SDCLANG_OFF),true)
-    my_sdclang := false
-endif
-
 ifeq ($(LOCAL_C_STD),)
     my_c_std_version := $(DEFAULT_C_STD_VERSION)
 else ifeq ($(LOCAL_C_STD),experimental)
@@ -752,7 +741,7 @@ my_proto_source_suffix := .c
 my_proto_c_includes := external/nanopb-c
 my_protoc_flags := --nanopb_out=$(proto_gen_dir) \
     --plugin=$(HOST_OUT_EXECUTABLES)/protoc-gen-nanopb
-my_protoc_deps := $(NANOPB_SRCS) $(wildcard $(proto_sources_fullpath:%.proto=%.options))
+my_protoc_deps := $(NANOPB_SRCS) $(proto_sources_fullpath:%.proto=%.options)
 else
 my_proto_source_suffix := $(LOCAL_CPP_EXTENSION)
 ifneq ($(my_proto_source_suffix),.cc)
@@ -1350,7 +1339,7 @@ my_allowed_types := $(my_allowed_ndk_types)
 else ifeq ($(call module-in-vendor-or-product),true)
     _name := $(patsubst %.vendor,%,$(LOCAL_MODULE))
     _name := $(patsubst %.product,%,$(LOCAL_MODULE))
-    ifneq ($(filter $(_name),$(VNDK_CORE_LIBRARIES) $(VNDK_SAMEPROCESS_LIBRARIES) $(LLNDK_LIBRARIES)),)
+    ifneq ($(filter $(_name),$(VNDK_CORE_LIBRARIES) $(VNDK_SAMEPROCESS_LIBRARIES) $(ALL_MODULES.llndk.libraries.txt.LLNDK_LIBRARIES)),)
         ifeq ($(filter $(_name),$(VNDK_PRIVATE_LIBRARIES)),)
             my_link_type := native:vndk
         else
@@ -1443,24 +1432,12 @@ my_c_includes += $(TOPDIR)$(LOCAL_PATH) $(intermediates) $(generated_sources_dir
 
 my_c_includes := $(foreach inc,$(my_c_includes),$(call clean-path,$(inc)))
 
-# Find $1 in the exception project list.
-define find_in_cincludes_exception_projects
-$(subst $(space),, \
-  $(foreach project,$(TARGET_CINCLUDES_EXCEPTION_PROJECTS), \
-    $(if $(filter $(project)%,$(1)),$(project)) \
-  ) \
-)
-endef
-
 my_outside_includes := $(filter-out $(OUT_DIR)/%,$(filter /%,$(my_c_includes)) $(filter ../%,$(my_c_includes)))
 ifneq ($(my_outside_includes),)
-# Further filter out optional exceptions
-  ifeq ($(call find_in_cincludes_exception_projects,$(LOCAL_MODULE_MAKEFILE)),)
-    ifeq ($(BUILD_BROKEN_OUTSIDE_INCLUDE_DIRS),true)
-      $(call pretty-warning,C_INCLUDES must be under the source or output directories: $(my_outside_includes))
-    else
-      $(call pretty-error,C_INCLUDES must be under the source or output directories: $(my_outside_includes))
-    endif
+  ifeq ($(BUILD_BROKEN_OUTSIDE_INCLUDE_DIRS),true)
+    $(call pretty-warning,C_INCLUDES must be under the source or output directories: $(my_outside_includes))
+  else
+    $(call pretty-error,C_INCLUDES must be under the source or output directories: $(my_outside_includes))
   endif
 endif
 
@@ -1684,17 +1661,6 @@ ifeq ($(my_pack_module_relocations),true)
   my_target_global_ldflags += -Wl,--pack-dyn-relocs=android+relr -Wl,--use-android-relr-tags
 else
   my_target_global_ldflags += -Wl,--pack-dyn-relocs=none
-endif # my_use_clang_lld
-ifeq ($(my_sdclang),true)
-    ifeq ($(strip $(my_cc)),)
-        my_cc := $(SDCLANG_PATH)/clang
-    endif
-    ifeq ($(strip $(my_cxx)),)
-        my_cxx := $(SDCLANG_PATH)/clang++
-    endif
-    ifeq ($(strip $(my_cxx_link)),)
-        my_cxx_link := $(SDCLANG_PATH)/clang++
-    endif
 endif
 
 ifeq ($(call module-in-vendor-or-product),true)
@@ -1792,8 +1758,6 @@ imported_includes := $(strip \
 
 $(foreach dep,$(imported_includes),\
   $(eval EXPORTS.$$(dep).USERS := $$(EXPORTS.$$(dep).USERS) $$(all_objects)))
-
-ALL_MODULES.$(my_register_name).IMPORTS := $(imported_includes)
 
 ###########################################################
 ## Define PRIVATE_ variables used by multiple module types
